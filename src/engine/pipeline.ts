@@ -42,34 +42,55 @@ async function sendWithRetry<T>(send: () => Promise<T>): Promise<T | undefined> 
   }
 }
 
+/** Shortens long bodies and collapses whitespace so log lines stay greppable. */
+function preview(text: string, max = 80): string {
+  const single = text.replace(/\s+/g, " ").trim();
+  return single.length > max ? `${single.slice(0, max - 1)}…` : single;
+}
+
 /**
  * Handles one incoming message in a watched group:
  * filter → remember → guardrail → model plan → human-like delay → act.
+ *
+ * Every step that applies to a watched group logs at `info`, so the operator
+ * sees all of its activity at the default level — no need to drop to `debug`,
+ * which also prints every unwatched chat (that path is kept for chat-id
+ * discovery in the router).
  */
 export async function onNewMessage(event: NewMessageEvent, rt: Runtime): Promise<void> {
   const message = event.message;
 
   // Never react to anything the account itself sends (from any of its sessions).
   if (message.out) return;
-  // v0.1 handles text only — media, stickers and service messages are ignored.
-  const text = message.message?.trim();
-  if (!text) return;
 
   const chatId = message.chatId?.toString();
   if (!chatId) return;
 
+  // Groups the operator did not select stay silent at this level.
   const group = findGroup(rt.db, chatId);
   if (!group || !group.active) return;
 
   const label = group.title ?? group.chatId;
   const sender = describeSender(message.sender);
-  if (sender.isBot) return;
+
+  // v0.1 handles text only — media, stickers and service messages are ignored.
+  const text = message.message?.trim();
+  if (!text) {
+    log.info("ignored non-text", { chat: label, from: sender.name });
+    return;
+  }
+  if (sender.isBot) {
+    log.info("ignored bot", { chat: label, from: sender.name });
+    return;
+  }
+
+  log.info("incoming", { chat: label, from: sender.name, text: preview(text) });
 
   remember(rt.db, chatId, "user", text, sender.name);
 
   const verdict = rt.guardrail.check(chatId);
   if (!verdict.allowed) {
-    log.debug("skipping", { chat: label, reason: verdict.reason });
+    log.info("skipping", { chat: label, from: sender.name, reason: verdict.reason });
     return;
   }
 
@@ -91,11 +112,11 @@ export async function onNewMessage(event: NewMessageEvent, rt: Runtime): Promise
   const wantsReact = plan.action === "react" || plan.action === "reply_and_react";
 
   if (!plan.shouldEngage || plan.action === "ignore" || (!wantsReply && !wantsReact)) {
-    log.debug("staying quiet", { chat: label, why: plan.rationale });
+    log.info("staying quiet", { chat: label, from: sender.name, why: plan.rationale });
     return;
   }
   if (wantsReply && !plan.replyText.trim()) {
-    log.debug("model picked reply but produced no text", { chat: label });
+    log.info("model picked reply but produced no text", { chat: label, from: sender.name });
     return;
   }
 
@@ -119,7 +140,7 @@ export async function onNewMessage(event: NewMessageEvent, rt: Runtime): Promise
     const sent = await sendWithRetry(() => message.react(reaction));
     if (sent) {
       rt.guardrail.note(chatId, "reaction", message.id);
-      log.debug("reacted", { chat: label, reaction: plan.reaction });
+      log.info("reacted", { chat: label, from: sender.name, reaction: plan.reaction });
     }
   }
 }
