@@ -14,7 +14,16 @@ const appConfigSchema = z.object({
     .trim()
     .regex(/^[0-9a-fA-F]{32}$/, "must be 32 hexadecimal characters"),
   TG_PHONE: z.string().trim().default(""),
-  SESSION_DIR: z.string().trim().default("session"),
+  // Optional: 2FA password — used non-interactively on first login.
+  TG_PASSWRD: z.string().default(""),
+  // teleproto rejects the session name "session", so default to something else.
+  SESSION_DIR: z
+    .string()
+    .trim()
+    .refine((name) => name !== "session", {
+      message: "teleproto rejects the session name 'session' — pick a different SESSION_DIR",
+    })
+    .default("tg-session"),
 
   // Storage
   DB_PATH: z.string().trim().default("data/2e3grams.sqlite"),

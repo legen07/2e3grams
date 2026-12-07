@@ -41,7 +41,10 @@ bun run manage                 # add watched groups and products (interactive)
 bun start                      # first run asks for phone, code and 2FA password
 ```
 
-The session is persisted under `session/` — later starts skip the login prompts.
+The session is persisted under `tg-session/` (teleproto rejects the name
+`session`) — later starts skip the login prompts. If the account has 2FA
+enabled, set `TG_PASSWRD` in `.env` so the password doesn't have to be typed
+every time; leave it empty to be prompted interactively instead.
 
 ### Finding chat ids
 
@@ -67,14 +70,16 @@ chat id. Paste those ids into `bun run manage` → Watched groups → Add.
 All values live in `.env` (Bun loads it automatically). See `.env.example` for
 the full list and defaults. Notable knobs:
 
-| Variable                                  | Default      | Meaning                                    |
-| ----------------------------------------- | ------------ | ------------------------------------------ |
-| `AI_BASE_URL` / `AI_API_KEY` / `AI_MODEL` | —            | The intelligence endpoint and model        |
-| `AI_MODEL_FAST`                           | = `AI_MODEL` | Cheaper model for the engage/skip decision |
-| `MAX_REPLIES_PER_HOUR`                    | 4            | Max actions per group per hour             |
-| `MAX_REPLIES_PER_DAY`                     | 20           | Max actions per group per day              |
-| `MIN_DELAY_MS` / `MAX_DELAY_MS`           | 5000 / 30000 | Human-like delay window before acting      |
-| `COOLDOWN_AFTER_SEND_MS`                  | 120000       | Silence after each action                  |
+| Variable                                  | Default      | Meaning                                       |
+| ----------------------------------------- | ------------ | --------------------------------------------- |
+| `TG_PASSWRD`                              | —            | 2FA password; prompted interactively if unset |
+| `SESSION_DIR`                             | `tg-session` | Where the login session is persisted          |
+| `AI_BASE_URL` / `AI_API_KEY` / `AI_MODEL` | —            | The intelligence endpoint and model           |
+| `AI_MODEL_FAST`                           | = `AI_MODEL` | Cheaper model for the engage/skip decision    |
+| `MAX_REPLIES_PER_HOUR`                    | 4            | Max actions per group per hour                |
+| `MAX_REPLIES_PER_DAY`                     | 20           | Max actions per group per day                 |
+| `MIN_DELAY_MS` / `MAX_DELAY_MS`           | 5000 / 30000 | Human-like delay window before acting         |
+| `COOLDOWN_AFTER_SEND_MS`                  | 120000       | Silence after each action                     |
 
 ## How it works
 
