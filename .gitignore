@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+# Bun cache / temp moved out of the project should it ever be placed here
+.bun/
+.tmp/
+
+# Secrets & runtime state — NEVER commit
+.env
+.env.*
+!.env.example
+data/
+session/
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+
+# Logs
+logs/
+*.log
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

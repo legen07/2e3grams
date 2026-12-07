@@ -1,0 +1,76 @@
+import { z } from "zod";
+
+const logLevelSchema = z.enum(["debug", "info", "warn", "error"]);
+
+/**
+ * Full configuration required to run the 2e3grams service.
+ * BUN loads `.env` into `process.env` automatically — no dotenv needed.
+ */
+const appConfigSchema = z.object({
+  // Telegram MTProto — create an app at https://my.telegram.org/apps
+  TG_API_ID: z.coerce.number().int().positive(),
+  TG_API_HASH: z
+    .string()
+    .trim()
+    .regex(/^[0-9a-fA-F]{32}$/, "must be 32 hexadecimal characters"),
+  TG_PHONE: z.string().trim().default(""),
+  SESSION_DIR: z.string().trim().default("session"),
+
+  // Storage
+  DB_PATH: z.string().trim().default("data/2e3grams.sqlite"),
+
+  // Intelligence — any OpenAI-compatible endpoint (OpenAI, DeepSeek, OpenRouter, vLLM, ...)
+  AI_BASE_URL: z.url(),
+  AI_API_KEY: z.string().min(1),
+  AI_MODEL: z.string().trim().min(1),
+  AI_MODEL_FAST: z.string().trim().default(""),
+
+  // Guardrails (per watched group)
+  MAX_REPLIES_PER_HOUR: z.coerce.number().int().positive().default(4),
+  MAX_REPLIES_PER_DAY: z.coerce.number().int().positive().default(20),
+  MIN_DELAY_MS: z.coerce.number().int().nonnegative().default(5_000),
+  MAX_DELAY_MS: z.coerce.number().int().nonnegative().default(30_000),
+  COOLDOWN_AFTER_SEND_MS: z.coerce.number().int().nonnegative().default(120_000),
+
+  LOG_LEVEL: logLevelSchema.default("info"),
+});
+
+export type AppConfig = z.infer<typeof appConfigSchema>;
+
+/** Lightweight configuration for the `manage` CLI (no Telegram/AI needed). */
+const dbConfigSchema = z.object({
+  DB_PATH: z.string().trim().default("data/2e3grams.sqlite"),
+  LOG_LEVEL: logLevelSchema.default("info"),
+});
+
+export type DbConfig = z.infer<typeof dbConfigSchema>;
+
+type EnvSource = Record<string, string | undefined>;
+
+function describeIssues(error: z.ZodError): string {
+  return error.issues
+    .map((issue) => `  - ${issue.path.join(".") || "(root)"}: ${issue.message}`)
+    .join("\n");
+}
+
+/** Loads and strictly validates the full service configuration. */
+export function loadAppConfig(env: EnvSource = process.env): AppConfig {
+  const parsed = appConfigSchema.safeParse(env);
+  if (!parsed.success) {
+    throw new Error(
+      `Missing or invalid configuration — fill in .env (see .env.example):\n${describeIssues(parsed.error)}`,
+    );
+  }
+  return parsed.data;
+}
+
+/** Loads just what the `manage` CLI needs. */
+export function loadDbConfig(env: EnvSource = process.env): DbConfig {
+  const parsed = dbConfigSchema.safeParse(env);
+  if (!parsed.success) {
+    throw new Error(
+      `Missing or invalid configuration — fill in .env (see .env.example):\n${describeIssues(parsed.error)}`,
+    );
+  }
+  return parsed.data;
+}

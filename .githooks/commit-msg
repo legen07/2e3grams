@@ -1,0 +1,6 @@
+#!/usr/bin/env bun
+// commit-msg hook: validates the flag rule BEFORE the commit is created.
+// Non-zero exit aborts the commit.
+import { validateMessageFile } from "../scripts/bump.ts";
+
+await validateMessageFile(process.argv[2] ?? "");

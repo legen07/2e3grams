@@ -1,0 +1,32 @@
+{
+  "name": "2e3grams",
+  "version": "0.1.0",
+  "description": "2e3grams (two thousand grams) — an intelligent Telegram MTProto companion that participates in watched groups and recommends products naturally.",
+  "author": "Joe Legen",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --hot src/index.ts",
+    "start": "bun src/index.ts",
+    "smoke": "bun src/smoke.ts",
+    "manage": "bun src/manage/index.ts",
+    "fmt": "bun fmt .",
+    "fmt:check": "bun fmt --check .",
+    "check": "bun check",
+    "test": "bun test",
+    "precommit": "bun fmt --check . && bun check && bun test",
+    "prepare": "bun scripts/install-hooks.ts",
+    "hooks:install": "bun scripts/install-hooks.ts",
+    "hooks:uninstall": "bun scripts/uninstall-hooks.ts"
+  },
+  "dependencies": {
+    "@ai-sdk/openai": "^4.0.130",
+    "ai": "^7.1.1",
+    "teleproto": "^1.236.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
+  }
+}

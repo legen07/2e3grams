@@ -1,0 +1,11 @@
+#!/usr/bin/env bun
+// post-commit hook: bumps package.json + CHANGELOG.md for the commit that was
+// just created, then folds both into it with `git commit --amend --no-verify`.
+// Git snapshots the index before commit-msg runs, so the bump cannot be staged
+// mid-commit — that's why this happens after, where it is deterministic.
+// Re-fires (amends, rebase replays) short-circuit: the commit already carries
+// its own entry, so nothing happens twice.
+import { resolve } from "node:path";
+import { bumpHeadCommit } from "../scripts/bump.ts";
+
+await bumpHeadCommit(resolve(import.meta.dir, ".."));

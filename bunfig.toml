@@ -1,0 +1,12 @@
+# 2e3grams — Bun configuration
+# Docs: https://bun.com/docs/bunfig
+
+[install]
+# Hard-lock to the newest versions of every dependency (project policy: @latest only).
+saveTextLockfile = true
+
+[fmt]
+printWidth = 100
+
+[test]
+coverage = false
