@@ -95,55 +95,6 @@ incoming message (teleproto NewMessage)
 Key modules: `src/engine/pipeline.ts` (flow), `src/ai/brain.ts` (decision),
 `src/engine/guardrail.ts` (limits), `src/db/*` (storage).
 
-## Versioning & changelog — automatic on every commit
-
-Versions are **bumped by the `post-commit` git hook** — no manual edits, no
-special commands. Just commit normally:
-
-1. `commit-msg` validates the flag rule and rejects anything that breaks it.
-2. `pre-commit` runs `bun fmt --check`, `bun check` and `bun test`.
-3. `post-commit` bumps `package.json`, appends a `CHANGELOG.md` entry, and folds
-   both back into the same commit with `git commit --amend --no-edit` (hooks are
-   off for that inner amend, so nothing double-fires).
-
-Every commit increments at least a patch.
-
-Commit messages **must** start with a flag followed by `:` —
-
-| Flag      | Bump  | Section in changelog |
-| --------- | ----- | -------------------- |
-| `feat`    | minor | Added                |
-| `upgrade` | minor | Upgraded             |
-| `fix`     | patch | Fixed                |
-| `bug`     | patch | Fixed                |
-| `chore`   | patch | Changed              |
-| `ci`      | patch | Changed              |
-
-- Breaking change → **major**: append `!` (`feat!: drop legacy sessions`) or add a
-  `BREAKING CHANGE: note` footer.
-- Scope is allowed: `fix(db): guard duplicate chat ids`.
-- Merge commits bump patch.
-
-Examples:
-
-```text
-feat: rotate products by group persona
-chore: Added commenting to messages
-upgrade: bump teleproto to 1.236
-```
-
-Caveats, by design:
-
-- Plain `git commit --amend` and interactive-rebase replays are no-ops — the
-  hook sees the commit already carries its own entry and stays quiet.
-- Amending a commit's _message_ (or rebasing with message edits) adds a fresh
-  bump, since the old entry no longer matches.
-- Two commits in a row with a byte-identical subject line need distinct wording
-  for the second to bump (or `--no-verify`).
-
-Bypassing once: `git commit --no-verify`. Hooks live in `.githooks/` and are
-re-installed by `bun install` (`prepare` script) or `bun run hooks:install`.
-
 ## Running responsibly
 
 Telegram suspends accounts that automate aggressively. The guardrails exist for

@@ -1,10 +1,16 @@
 # Changelog
 
+## [0.1.3] - 2026-12-07
+
+### Fixed
+
+- Removed the  versioning info  from readme.
 ## [0.1.2] - 2026-12-07
 
 ### Changed
 
 - Log selected groups in LOG_LEVEL=info
+
 ## [0.1.1] - 2026-12-07
 
 ### Fixed
