@@ -45,4 +45,20 @@ export const MIGRATIONS: ReadonlyArray<[number, string]> = [
     CREATE INDEX IF NOT EXISTS idx_action_log_chat_ts ON action_log (chat_id, ts);
     `,
   ],
+  [
+    2,
+    `
+    CREATE TABLE IF NOT EXISTS research_notes (
+      id           INTEGER PRIMARY KEY AUTOINCREMENT,
+      chat_id      TEXT NOT NULL,
+      focus_key    TEXT NOT NULL,
+      question     TEXT NOT NULL,
+      answer       TEXT NOT NULL,
+      source_url   TEXT,
+      source_title TEXT,
+      ts           INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_research_notes_chat_key_ts ON research_notes (chat_id, focus_key, ts);
+    `,
+  ],
 ];

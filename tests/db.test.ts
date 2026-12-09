@@ -25,6 +25,7 @@ test("migrations create every table", () => {
   expect(tables).toContain("products");
   expect(tables).toContain("memory");
   expect(tables).toContain("action_log");
+  expect(tables).toContain("research_notes");
   expect(tables).toContain("schema_version");
 });
 

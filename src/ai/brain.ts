@@ -26,6 +26,17 @@ const planSchema = z.object({
     .nullable()
     .describe("Catalog id of the one product you mention, or null when you mention none."),
   rationale: z.string().describe("One short sentence explaining the decision."),
+  needsResearch: z
+    .boolean()
+    .describe(
+      "True when the recent messages state claims the reply would repeat as fact, and those claims go stale — sports, injuries, suspensions, results, news, prices, releases, people's current situation. False for opinions, plans, banter or small talk.",
+    ),
+  focus: z
+    .array(z.string())
+    .max(4)
+    .describe(
+      "When needsResearch: 1-4 short search-ready phrases naming each claim to verify, e.g. 'messi red card status'. Empty otherwise.",
+    ),
 });
 
 export type EngagementPlan = z.infer<typeof planSchema>;
@@ -39,6 +50,11 @@ export interface PlanInput {
 /**
  * Single model call that decides whether and how the account acts, and writes
  * the reply when it does. Structured output keeps the decision auditable.
+ *
+ * A second call with the same history plus web notes (see pipeline.ts) is how
+ * a claim-bearing message gets re-planned once the thinking loop has verified
+ * what is currently true — the two-call equivalent of jina-ai/node-DeepResearch
+ * answering, being evaluated, and answering again.
  */
 export async function planEngagement(input: PlanInput): Promise<EngagementPlan> {
   const messages = input.history.map((entry) => ({

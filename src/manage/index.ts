@@ -1,6 +1,7 @@
 import type { Database } from "bun:sqlite";
 import { addGroup, listGroups, removeGroup, setGroupActive } from "../db/groups.ts";
 import { addProduct, listProducts, removeProduct, setProductActive } from "../db/products.ts";
+import { forgetResearch, researchStats } from "../db/research.ts";
 import { openDb } from "../db/client.ts";
 import { loadDbConfig } from "../config.ts";
 import { setLogLevel } from "../logger.ts";
@@ -149,6 +150,34 @@ async function productsMenu(db: Database): Promise<void> {
   }
 }
 
+async function researchMenu(db: Database): Promise<void> {
+  const action = await choose("Research notes", ["List groups", "Clear a group", "Back"]);
+  if (!action || action === "Back") return;
+
+  if (action === "List groups") {
+    const stats = researchStats(db);
+    if (stats.length === 0) {
+      console.log(`${DIM}(no research notes yet — the thinking loop stores them here)${RESET}`);
+      return;
+    }
+    for (const stats_row of stats) {
+      const latest = stats_row.latest ? new Date(stats_row.latest).toISOString().slice(0, 16) : "?";
+      console.log(`  ${stats_row.chatId}  ${stats_row.total} notes  last ${latest}`);
+    }
+    return;
+  }
+
+  if (action === "Clear a group") {
+    const chatId = ask("Chat id to clear:");
+    if (!chatId) return;
+    console.log(
+      forgetResearch(db, chatId) > 0
+        ? `${GREEN}✔${RESET} cleared ${chatId}`
+        : `${RED}✖${RESET} no notes for ${chatId}`,
+    );
+  }
+}
+
 async function main(): Promise<void> {
   const config = loadDbConfig();
   setLogLevel(config.LOG_LEVEL);
@@ -157,10 +186,16 @@ async function main(): Promise<void> {
   console.log(`${BOLD}2e3grams manager${RESET} ${DIM}db: ${config.DB_PATH}${RESET}`);
 
   for (;;) {
-    const action = await choose("Main menu", ["Watched groups", "Products", "Quit"]);
+    const action = await choose("Main menu", [
+      "Watched groups",
+      "Products",
+      "Research notes",
+      "Quit",
+    ]);
     if (!action || action === "Quit") break;
     if (action === "Watched groups") await groupsMenu(db);
     if (action === "Products") await productsMenu(db);
+    if (action === "Research notes") await researchMenu(db);
   }
 
   db.close();

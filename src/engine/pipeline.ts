@@ -3,8 +3,10 @@ import type { NewMessageEvent } from "teleproto/events";
 import { catalogText } from "../db/products.ts";
 import { findGroup } from "../db/groups.ts";
 import { recentMemory, remember } from "../db/memory.ts";
+import type { ResearchNote } from "../db/research.ts";
 import { planEngagement } from "../ai/brain.ts";
 import { buildInstructions } from "../ai/persona.ts";
+import { budgetFrom, think } from "../research/loop.ts";
 import { log } from "../logger.ts";
 import type { Runtime } from "../runtime.ts";
 import { humanDelay, sleep } from "../util/time.ts";
@@ -50,7 +52,7 @@ function preview(text: string, max = 80): string {
 
 /**
  * Handles one incoming message in a watched group:
- * filter → remember → guardrail → model plan → human-like delay → act.
+ * filter → remember → guardrail → plan → [think: verify claims on the web → re-plan] → human-like delay → act.
  *
  * Every step that applies to a watched group logs at `info`, so the operator
  * sees all of its activity at the default level — no need to drop to `debug`,
@@ -102,10 +104,53 @@ export async function onNewMessage(event: NewMessageEvent, rt: Runtime): Promise
 
   let plan;
   try {
-    plan = await planEngagement({ model: rt.fastModel, instructions, history });
+    plan = await planEngagement({ model: rt.model, instructions, history });
   } catch (err) {
     log.error("planning failed", { chat: label, error: String(err) });
     return;
+  }
+
+  // Claim-bearing messages get re-planned once the thinking loop has checked
+  // them against the live web, so the reply lands on current facts.
+  if (rt.config.RESEARCH_ENABLED && plan.needsResearch && plan.focus.length > 0) {
+    let notes: ResearchNote[] = [];
+    try {
+      const research = await think({
+        db: rt.db,
+        chatId,
+        focus: plan.focus,
+        model: rt.fastModel,
+        history,
+        budget: budgetFrom(rt.config),
+      });
+      notes = research.notes;
+    } catch (err) {
+      log.error("research failed", { chat: label, error: String(err) });
+    }
+
+    if (notes.length > 0) {
+      try {
+        const grounded = await planEngagement({
+          model: rt.model,
+          instructions: buildInstructions({
+            catalog: catalogText(rt.db),
+            groupPersona: group.persona,
+            notes,
+          }),
+          history,
+        });
+        log.info("grounded by research", {
+          chat: label,
+          focus: plan.focus,
+          notes: notes.length,
+          before: plan.action,
+          after: grounded.action,
+        });
+        plan = grounded;
+      } catch (err) {
+        log.error("re-planning failed", { chat: label, error: String(err) });
+      }
+    }
   }
 
   const wantsReply = plan.action === "reply" || plan.action === "reply_and_react";

@@ -11,16 +11,17 @@ it natural — never as a pitch, never on a timer.
 Everything runs on [Bun](https://bun.com) — the runtime, formatter, type checker,
 test runner, and its built-in SQLite. No other tooling is wired in.
 
-| Concern      | Tool                                                  |
-| ------------ | ----------------------------------------------------- |
-| Runtime      | `bun` (1.4+)                                          |
-| Language     | TypeScript, strict                                    |
-| MTProto      | [`teleproto`](https://docs.teleproto.dev)             |
-| Intelligence | Vercel AI SDK (`ai`) — any OpenAI-compatible endpoint |
-| Database     | `bun:sqlite`                                          |
-| Format       | `bun fmt`                                             |
-| Types        | `bun check`                                           |
-| Tests        | `bun test`                                            |
+| Concern      | Tool                                                   |
+| ------------ | ------------------------------------------------------ |
+| Runtime      | `bun` (1.4+)                                           |
+| Language     | TypeScript, strict                                     |
+| MTProto      | [`teleproto`](https://docs.teleproto.dev)              |
+| Intelligence | Vercel AI SDK (`ai`) — any OpenAI-compatible endpoint  |
+| Web research | keyless — DuckDuckGo HTML search + plain `fetch` reads |
+| Database     | `bun:sqlite`                                           |
+| Format       | `bun fmt`                                              |
+| Types        | `bun check`                                            |
+| Tests        | `bun test`                                             |
 
 ## Prerequisites
 
@@ -70,16 +71,22 @@ chat id. Paste those ids into `bun run manage` → Watched groups → Add.
 All values live in `.env` (Bun loads it automatically). See `.env.example` for
 the full list and defaults. Notable knobs:
 
-| Variable                                  | Default      | Meaning                                       |
-| ----------------------------------------- | ------------ | --------------------------------------------- |
-| `TG_PASSWRD`                              | —            | 2FA password; prompted interactively if unset |
-| `SESSION_DIR`                             | `tg-session` | Where the login session is persisted          |
-| `AI_BASE_URL` / `AI_API_KEY` / `AI_MODEL` | —            | The intelligence endpoint and model           |
-| `AI_MODEL_FAST`                           | = `AI_MODEL` | Cheaper model for the engage/skip decision    |
-| `MAX_REPLIES_PER_HOUR`                    | 4            | Max actions per group per hour                |
-| `MAX_REPLIES_PER_DAY`                     | 20           | Max actions per group per day                 |
-| `MIN_DELAY_MS` / `MAX_DELAY_MS`           | 5000 / 30000 | Human-like delay window before acting         |
-| `COOLDOWN_AFTER_SEND_MS`                  | 120000       | Silence after each action                     |
+| Variable                                  | Default      | Meaning                                         |
+| ----------------------------------------- | ------------ | ----------------------------------------------- |
+| `TG_PASSWRD`                              | —            | 2FA password; prompted interactively if unset   |
+| `SESSION_DIR`                             | `tg-session` | Where the login session is persisted            |
+| `AI_BASE_URL` / `AI_API_KEY` / `AI_MODEL` | —            | The intelligence endpoint and model             |
+| `AI_MODEL_FAST`                           | = `AI_MODEL` | Cheaper model for the engage/skip decision      |
+| `MAX_REPLIES_PER_HOUR`                    | 4            | Max actions per group per hour                  |
+| `MAX_REPLIES_PER_DAY`                     | 20           | Max actions per group per day                   |
+| `MIN_DELAY_MS` / `MAX_DELAY_MS`           | 5000 / 30000 | Human-like delay window before acting           |
+| `COOLDOWN_AFTER_SEND_MS`                  | 120000       | Silence after each action                       |
+| `RESEARCH_ENABLED`                        | true         | Verify stale claims on the web before replying  |
+| `RESEARCH_MAX_STEPS`                      | 3            | Loop steps per message (search/read/done)       |
+| `RESEARCH_MAX_QUERIES`                    | 3            | Web searches per message                        |
+| `RESEARCH_MAX_READS`                      | 2            | Pages opened per message                        |
+| `RESEARCH_TIMEOUT_MS`                     | 30000        | Hard deadline for the whole research run        |
+| `RESEARCH_NOTE_FRESH_MS`                  | 21600000     | How long verified facts stay reusable per group |
 
 ## How it works
 
@@ -88,12 +95,47 @@ incoming message (teleproto NewMessage)
   → filters: watched group? own message? bot? text only?
   → memory: append to the group's history (SQLite)
   → guardrail: hourly/daily caps, per-chat cooldown
-  → model: one structured call decides ignore / react / reply, and writes the text
+  → plan: one structured call decides ignore / react / reply, and writes the text
+  → think (when the plan flags stale claims): search the web → read pages →
+    re-search until every claim is verified or the budget runs out → re-plan
+    with the verified facts
   → human-like delay → reply or react → count the action
 ```
 
 Key modules: `src/engine/pipeline.ts` (flow), `src/ai/brain.ts` (decision),
-`src/engine/guardrail.ts` (limits), `src/db/*` (storage).
+`src/engine/guardrail.ts` (limits), `src/research/` (web research),
+`src/db/*` (storage).
+
+## Thinking & web research
+
+The account's model knowledge goes stale — injuries, results, prices, releases
+all change after training. So the planner flags messages that _state claims a
+reply would repeat as fact_ and hands them to a bounded research loop before it
+writes the reply:
+
+1. **Plan** — the main model decides how to act and, when the message hinges on
+   something that could be stale, returns `needsResearch` plus a short `focus`
+   list of claims to verify.
+2. **Think** — the cheap fast model runs the loop, picking one action per step:
+   `search` (DuckDuckGo, keyless), `read` (open a result page), or `done`
+   (write a bullet per claim, `unknown` allowed, guessing never). Everything
+   found is prepended to the next step's prompt, so it can verify one claim,
+   then turn and check "what about the other team".
+3. **Re-plan** — the main model replans with the verified notes as ground truth
+   and writes the reply from current facts.
+
+Everything stays inside a light budget: 3 loop steps, 3 search queries and 2
+page reads per message, with a 30s deadline — and a failed search or a blown
+deadline degrades to the old behavior (reply or stay quiet), never a crash.
+Verified notes are cached per group for `RESEARCH_NOTE_FRESH_MS`, so a group
+still arguing the same dispute an hour later does not re-run the web.
+
+The loop's design is borrowed from
+[`jina-ai/node-DeepResearch`](https://github.com/jina-ai/node-DeepResearch) —
+its search → read → answer ReAct cycle, the current date baked into the prompt,
+query deduping and action-gating — stripped of its paid Jina endpoints, token
+trackers and evaluation stack, and re-tooled for group-chat scale. It needs no
+API keys: search is DuckDuckGo's HTML endpoint and pages are fetched directly.
 
 ## Running responsibly
 

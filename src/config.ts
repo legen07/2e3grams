@@ -41,6 +41,22 @@ const appConfigSchema = z.object({
   MAX_DELAY_MS: z.coerce.number().int().nonnegative().default(30_000),
   COOLDOWN_AFTER_SEND_MS: z.coerce.number().int().nonnegative().default(120_000),
 
+  // Thinking & web research (see src/research/)
+  // Triage gates research to messages that state factual claims which could
+  // have gone stale — sports, news, prices, statuses — and skips banter.
+  RESEARCH_ENABLED: flag(),
+  // Per engaged message: bounded so research never starves the reply pipeline.
+  RESEARCH_MAX_STEPS: z.coerce.number().int().positive().default(3),
+  RESEARCH_MAX_QUERIES: z.coerce.number().int().positive().default(3),
+  RESEARCH_MAX_READS: z.coerce.number().int().positive().default(2),
+  RESEARCH_TIMEOUT_MS: z.coerce.number().int().positive().default(30_000),
+  // How long a verified fact stays reusable by the same group before a re-check.
+  RESEARCH_NOTE_FRESH_MS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(6 * 60 * 60 * 1000),
+
   LOG_LEVEL: logLevelSchema.default("info"),
 });
 
@@ -55,6 +71,19 @@ const dbConfigSchema = z.object({
 export type DbConfig = z.infer<typeof dbConfigSchema>;
 
 type EnvSource = Record<string, string | undefined>;
+
+/**
+ * `.env` booleans are strings, and `z.coerce.boolean()` would turn "false"
+ * into `true` — so accept the usual truthy spellings explicitly.
+ */
+function flag() {
+  return z
+    .string()
+    .trim()
+    .toLowerCase()
+    .default("true")
+    .transform((value) => value === "true" || value === "1" || value === "yes");
+}
 
 function describeIssues(error: z.ZodError): string {
   return error.issues
