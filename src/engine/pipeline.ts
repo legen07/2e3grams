@@ -9,6 +9,7 @@ import { buildInstructions } from "../ai/persona.ts";
 import { budgetFrom, think } from "../research/loop.ts";
 import { log } from "../logger.ts";
 import type { Runtime } from "../runtime.ts";
+import { appendSignature } from "../util/signature.ts";
 import { humanDelay, sleep } from "../util/time.ts";
 
 const HISTORY_LIMIT = 20;
@@ -165,15 +166,19 @@ export async function onNewMessage(event: NewMessageEvent, rt: Runtime): Promise
     return;
   }
 
+  // The footer is stamped on at send time, so the attribution is always
+  // identical and can never be dropped or reworded by the model.
+  const replyText = appendSignature(plan.replyText, rt.config.REPLY_SIGNATURE);
+
   // Land the action at a human-looking offset, not the instant a message arrives.
   await humanDelay(rt.config.MIN_DELAY_MS, rt.config.MAX_DELAY_MS);
 
   if (wantsReply) {
     const sent = await sendWithRetry(() =>
-      message.reply({ message: plan.replyText, linkPreview: false }),
+      message.reply({ message: replyText, linkPreview: false }),
     );
     if (sent) {
-      remember(rt.db, chatId, "assistant", plan.replyText, "me");
+      remember(rt.db, chatId, "assistant", replyText, "me");
       rt.guardrail.note(chatId, "reply", message.id);
       log.info("replied", { chat: label, product: plan.productId, action: plan.action });
     }

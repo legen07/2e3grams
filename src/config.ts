@@ -34,6 +34,10 @@ const appConfigSchema = z.object({
   AI_MODEL: z.string().trim().min(1),
   AI_MODEL_FAST: z.string().trim().default(""),
 
+  // Identity: footer appended to every reply the account posts in a group.
+  // Empty string removes the attribution.
+  REPLY_SIGNATURE: z.string().trim().default("AI response by @eli_aibot"),
+
   // Guardrails (per watched group)
   MAX_REPLIES_PER_HOUR: z.coerce.number().int().positive().default(4),
   MAX_REPLIES_PER_DAY: z.coerce.number().int().positive().default(20),

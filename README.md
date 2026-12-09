@@ -71,22 +71,23 @@ chat id. Paste those ids into `bun run manage` → Watched groups → Add.
 All values live in `.env` (Bun loads it automatically). See `.env.example` for
 the full list and defaults. Notable knobs:
 
-| Variable                                  | Default      | Meaning                                         |
-| ----------------------------------------- | ------------ | ----------------------------------------------- |
-| `TG_PASSWRD`                              | —            | 2FA password; prompted interactively if unset   |
-| `SESSION_DIR`                             | `tg-session` | Where the login session is persisted            |
-| `AI_BASE_URL` / `AI_API_KEY` / `AI_MODEL` | —            | The intelligence endpoint and model             |
-| `AI_MODEL_FAST`                           | = `AI_MODEL` | Cheaper model for the engage/skip decision      |
-| `MAX_REPLIES_PER_HOUR`                    | 4            | Max actions per group per hour                  |
-| `MAX_REPLIES_PER_DAY`                     | 20           | Max actions per group per day                   |
-| `MIN_DELAY_MS` / `MAX_DELAY_MS`           | 5000 / 30000 | Human-like delay window before acting           |
-| `COOLDOWN_AFTER_SEND_MS`                  | 120000       | Silence after each action                       |
-| `RESEARCH_ENABLED`                        | true         | Verify stale claims on the web before replying  |
-| `RESEARCH_MAX_STEPS`                      | 3            | Loop steps per message (search/read/done)       |
-| `RESEARCH_MAX_QUERIES`                    | 3            | Web searches per message                        |
-| `RESEARCH_MAX_READS`                      | 2            | Pages opened per message                        |
-| `RESEARCH_TIMEOUT_MS`                     | 30000        | Hard deadline for the whole research run        |
-| `RESEARCH_NOTE_FRESH_MS`                  | 21600000     | How long verified facts stay reusable per group |
+| Variable                                  | Default                     | Meaning                                           |
+| ----------------------------------------- | --------------------------- | ------------------------------------------------- |
+| `TG_PASSWRD`                              | —                           | 2FA password; prompted interactively if unset     |
+| `SESSION_DIR`                             | `tg-session`                | Where the login session is persisted              |
+| `AI_BASE_URL` / `AI_API_KEY` / `AI_MODEL` | —                           | The intelligence endpoint and model               |
+| `AI_MODEL_FAST`                           | = `AI_MODEL`                | Cheaper model for the engage/skip decision        |
+| `REPLY_SIGNATURE`                         | `AI response by @eli_aibot` | Footer appended to every reply; empty disables it |
+| `MAX_REPLIES_PER_HOUR`                    | 4                           | Max actions per group per hour                    |
+| `MAX_REPLIES_PER_DAY`                     | 20                          | Max actions per group per day                     |
+| `MIN_DELAY_MS` / `MAX_DELAY_MS`           | 5000 / 30000                | Human-like delay window before acting             |
+| `COOLDOWN_AFTER_SEND_MS`                  | 120000                      | Silence after each action                         |
+| `RESEARCH_ENABLED`                        | true                        | Verify stale claims on the web before replying    |
+| `RESEARCH_MAX_STEPS`                      | 3                           | Loop steps per message (search/read/done)         |
+| `RESEARCH_MAX_QUERIES`                    | 3                           | Web searches per message                          |
+| `RESEARCH_MAX_READS`                      | 2                           | Pages opened per message                          |
+| `RESEARCH_TIMEOUT_MS`                     | 30000                       | Hard deadline for the whole research run          |
+| `RESEARCH_NOTE_FRESH_MS`                  | 21600000                    | How long verified facts stay reusable per group   |
 
 ## How it works
 
@@ -99,7 +100,7 @@ incoming message (teleproto NewMessage)
   → think (when the plan flags stale claims): search the web → read pages →
     re-search until every claim is verified or the budget runs out → re-plan
     with the verified facts
-  → human-like delay → reply or react → count the action
+  → human-like delay → reply (signature footer appended) or react → count the action
 ```
 
 Key modules: `src/engine/pipeline.ts` (flow), `src/ai/brain.ts` (decision),
