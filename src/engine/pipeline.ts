@@ -10,7 +10,7 @@ import { buildInstructions } from "../ai/persona.ts";
 import { budgetFrom, think } from "../research/loop.ts";
 import { log } from "../logger.ts";
 import type { Runtime } from "../runtime.ts";
-import { appendSignature, signatureSpan } from "../util/signature.ts";
+import { appendSignature, signatureSpan, splitSignature } from "../util/signature.ts";
 import { humanDelay, sleep } from "../util/time.ts";
 
 const HISTORY_LIMIT = 20;
@@ -50,6 +50,17 @@ async function sendWithRetry<T>(send: () => Promise<T>): Promise<T | undefined> 
 function preview(text: string, max = 80): string {
   const single = text.replace(/\s+/g, " ").trim();
   return single.length > max ? `${single.slice(0, max - 1)}…` : single;
+}
+
+/** Builds the footer entities: italic lead-in plus monospace, tap-to-copy handle. */
+function footerEntities(text: string, signature: string): Api.TypeMessageEntity[] | undefined {
+  const span = signatureSpan(text, signature);
+  if (!span) return undefined;
+  const { lead, handle } = splitSignature(signature);
+  return [
+    ...(lead ? [new Api.MessageEntityItalic({ offset: span.offset, length: lead.length })] : []),
+    new Api.MessageEntityCode({ offset: span.offset + lead.length, length: handle.length }),
+  ];
 }
 
 /**
@@ -170,23 +181,16 @@ export async function onNewMessage(event: NewMessageEvent, rt: Runtime): Promise
   // The footer is stamped on at send time, so the attribution is always
   // identical and can never be dropped or reworded by the model.
   const replyText = appendSignature(plan.replyText, rt.config.REPLY_SIGNATURE);
-  // The footer goes out as a code entity — monospace, so one tap in Telegram
-  // copies it. Explicit entities also skip markdown parsing of the body.
-  const span = signatureSpan(replyText, rt.config.REPLY_SIGNATURE);
-  const signatureEntities = span
-    ? [new Api.MessageEntityCode({ offset: span.offset, length: span.length })]
-    : undefined;
+  // Italic lead-in, monospace handle: explicit entities also skip markdown
+  // parsing of the body.
+  const formattingEntities = footerEntities(replyText, rt.config.REPLY_SIGNATURE);
 
   // Land the action at a human-looking offset, not the instant a message arrives.
   await humanDelay(rt.config.MIN_DELAY_MS, rt.config.MAX_DELAY_MS);
 
   if (wantsReply) {
     const sent = await sendWithRetry(() =>
-      message.reply({
-        message: replyText,
-        linkPreview: false,
-        formattingEntities: signatureEntities,
-      }),
+      message.reply({ message: replyText, linkPreview: false, formattingEntities }),
     );
     if (sent) {
       remember(rt.db, chatId, "assistant", replyText, "me");

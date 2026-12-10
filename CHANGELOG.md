@@ -1,10 +1,16 @@
 # Changelog
 
+## [0.5.0] - 2026-12-10
+
+### Added
+
+- Signature footer now italic lead-in, mono handle, blank-line gap.
 ## [0.4.0] - 2026-12-10
 
 ### Added
 
 - Reply footer as monospace attribution, no '@'.
+
 ## [0.3.1] - 2026-12-10
 
 ### Fixed

@@ -1,11 +1,11 @@
 import { test, expect } from "bun:test";
-import { appendSignature, signatureSpan } from "../src/util/signature.ts";
+import { appendSignature, signatureSpan, splitSignature } from "../src/util/signature.ts";
 
 const SIGNATURE = "AI response by eli_aibot";
 
-test("appends the signature as a footer line", () => {
+test("separates the footer from the reply with a blank line", () => {
   expect(appendSignature("nothing beats a friday deploy", SIGNATURE)).toBe(
-    "nothing beats a friday deploy\nAI response by eli_aibot",
+    "nothing beats a friday deploy\n\nAI response by eli_aibot",
   );
 });
 
@@ -20,12 +20,12 @@ test("an empty or blank signature leaves the reply untouched", () => {
 
 test("trims trailing whitespace before the footer", () => {
   expect(appendSignature("nothing beats a friday deploy\n\n  ", SIGNATURE)).toBe(
-    "nothing beats a friday deploy\nAI response by eli_aibot",
+    "nothing beats a friday deploy\n\nAI response by eli_aibot",
   );
 });
 
 test("never double-signs a reply that already carries the footer", () => {
-  const signed = `nothing beats a friday deploy\n${SIGNATURE}`;
+  const signed = `nothing beats a friday deploy\n\n${SIGNATURE}`;
   expect(appendSignature(signed, SIGNATURE)).toBe(signed);
 });
 
@@ -36,7 +36,7 @@ test("leaves a reply with no body unsigned", () => {
 test("locates the footer span of a signed reply", () => {
   const signed = appendSignature("nothing beats a friday deploy", SIGNATURE);
   expect(signatureSpan(signed, SIGNATURE)).toEqual({
-    offset: "nothing beats a friday deploy".length + 1,
+    offset: "nothing beats a friday deploy".length + 2,
     length: SIGNATURE.length,
   });
 });
@@ -44,4 +44,19 @@ test("locates the footer span of a signed reply", () => {
 test("an unsigned reply has no footer span", () => {
   expect(signatureSpan("nothing beats a friday deploy", "")).toBe(null);
   expect(signatureSpan("nothing beats a friday deploy", "a different footer")).toBe(null);
+});
+
+test("splits the footer into an italic lead-in and a mono handle", () => {
+  expect(splitSignature(SIGNATURE)).toEqual({
+    lead: "AI response by ",
+    handle: "eli_aibot",
+  });
+});
+
+test("a single-token footer has no lead-in", () => {
+  expect(splitSignature("eli_aibot")).toEqual({ lead: "", handle: "eli_aibot" });
+});
+
+test("a blank footer splits into two empty parts", () => {
+  expect(splitSignature("  ")).toEqual({ lead: "", handle: "" });
 });
