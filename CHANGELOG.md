@@ -1,10 +1,16 @@
 # Changelog
 
+## [0.3.1] - 2026-12-10
+
+### Fixed
+
+- Fixed the parse issue
 ## [0.3.0] - 2026-12-09
 
 ### Added
 
 - Added an AI attribution footer to every reply.
+
 ## [0.2.0] - 2026-12-09
 
 ### Added

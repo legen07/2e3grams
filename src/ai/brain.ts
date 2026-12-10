@@ -1,6 +1,7 @@
 import { generateObject, type LanguageModel } from "ai";
 import { z } from "zod";
 import type { MemoryEntry } from "../db/memory.ts";
+import { log } from "../logger.ts";
 
 const planSchema = z.object({
   shouldEngage: z
@@ -62,13 +63,28 @@ export async function planEngagement(input: PlanInput): Promise<EngagementPlan> 
     content: entry.author ? `${entry.author}: ${entry.content}` : entry.content,
   }));
 
-  const result = await generateObject({
-    model: input.model,
-    schema: planSchema,
-    instructions: input.instructions,
-    messages,
-    temperature: 0.8,
-  });
+  try {
+    const result = await generateObject({
+      model: input.model,
+      schema: planSchema,
+      instructions: input.instructions,
+      messages,
+      temperature: 0.2, // lower temperature for more deterministic structured output
+    });
 
-  return result.object;
+    return result.object;
+  } catch (err) {
+    // Model failed to produce schema-conformant output — return a safe default
+    log.error("planning schema error", { error: String(err) });
+    return {
+      shouldEngage: false,
+      action: "ignore",
+      reaction: null,
+      replyText: "",
+      productId: null,
+      rationale: "Failed to parse model output; staying quiet.",
+      needsResearch: false,
+      focus: [],
+    };
+  }
 }
