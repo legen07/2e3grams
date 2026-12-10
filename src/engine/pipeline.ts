@@ -1,3 +1,4 @@
+import { Api } from "teleproto";
 import { FloodWaitError } from "teleproto/errors";
 import type { NewMessageEvent } from "teleproto/events";
 import { catalogText } from "../db/products.ts";
@@ -9,7 +10,7 @@ import { buildInstructions } from "../ai/persona.ts";
 import { budgetFrom, think } from "../research/loop.ts";
 import { log } from "../logger.ts";
 import type { Runtime } from "../runtime.ts";
-import { appendSignature } from "../util/signature.ts";
+import { appendSignature, signatureSpan } from "../util/signature.ts";
 import { humanDelay, sleep } from "../util/time.ts";
 
 const HISTORY_LIMIT = 20;
@@ -169,13 +170,23 @@ export async function onNewMessage(event: NewMessageEvent, rt: Runtime): Promise
   // The footer is stamped on at send time, so the attribution is always
   // identical and can never be dropped or reworded by the model.
   const replyText = appendSignature(plan.replyText, rt.config.REPLY_SIGNATURE);
+  // The footer goes out as a code entity — monospace, so one tap in Telegram
+  // copies it. Explicit entities also skip markdown parsing of the body.
+  const span = signatureSpan(replyText, rt.config.REPLY_SIGNATURE);
+  const signatureEntities = span
+    ? [new Api.MessageEntityCode({ offset: span.offset, length: span.length })]
+    : undefined;
 
   // Land the action at a human-looking offset, not the instant a message arrives.
   await humanDelay(rt.config.MIN_DELAY_MS, rt.config.MAX_DELAY_MS);
 
   if (wantsReply) {
     const sent = await sendWithRetry(() =>
-      message.reply({ message: replyText, linkPreview: false }),
+      message.reply({
+        message: replyText,
+        linkPreview: false,
+        formattingEntities: signatureEntities,
+      }),
     );
     if (sent) {
       remember(rt.db, chatId, "assistant", replyText, "me");

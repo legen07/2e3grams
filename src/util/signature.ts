@@ -13,3 +13,17 @@ export function appendSignature(text: string, signature: string): string {
   if (!body || body.endsWith(footer)) return text;
   return `${body}\n${footer}`;
 }
+
+/**
+ * Locates the footer in a signed reply so a client can render it distinctly:
+ * the pipeline marks it monospace, which Telegram turns into tap-to-copy text.
+ * Returns null when the reply carries no footer.
+ */
+export function signatureSpan(
+  text: string,
+  signature: string,
+): { offset: number; length: number } | null {
+  const footer = signature.trim();
+  if (!footer || !text.endsWith(footer)) return null;
+  return { offset: text.length - footer.length, length: footer.length };
+}
