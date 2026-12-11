@@ -1,10 +1,25 @@
 # Changelog
 
+## [0.5.1] - 2026-12-11
+
+### Fixed
+
+- Gatting the message. And pausing updates listener for 1 min after every message.
+## [Unreleased]
+
+### Added
+
+- Listener pause: every incoming message arms a global pause
+  (`LISTENER_PAUSE_MS`, default 60s) that drops later arrivals in all groups,
+  absorbing Telegram's redelivered updates instead of answering them five
+  times. Floored at 20s, capped at 6min, and resumed by the clock alone.
+
 ## [0.5.0] - 2026-12-10
 
 ### Added
 
 - Signature footer now italic lead-in, mono handle, blank-line gap.
+
 ## [0.4.0] - 2026-12-10
 
 ### Added

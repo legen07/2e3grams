@@ -82,6 +82,7 @@ the full list and defaults. Notable knobs:
 | `MAX_REPLIES_PER_DAY`                     | 20                         | Max actions per group per day                                                                 |
 | `MIN_DELAY_MS` / `MAX_DELAY_MS`           | 5000 / 30000               | Human-like delay window before acting                                                         |
 | `COOLDOWN_AFTER_SEND_MS`                  | 120000                     | Silence after each action                                                                     |
+| `LISTENER_PAUSE_MS`                       | 60000                      | How long the listener stays paused after any message (floor 20s, ceiling 6min)                |
 | `RESEARCH_ENABLED`                        | true                       | Verify stale claims on the web before replying                                                |
 | `RESEARCH_MAX_STEPS`                      | 3                          | Loop steps per message (search/read/done)                                                     |
 | `RESEARCH_MAX_QUERIES`                    | 3                          | Web searches per message                                                                      |
@@ -93,6 +94,8 @@ the full list and defaults. Notable knobs:
 
 ```
 incoming message (teleproto NewMessage)
+  → pause gate: armed by every message, drops all later arrivals for
+    LISTENER_PAUSE_MS (20s floor, 6min ceiling, resumes by the clock alone)
   → filters: watched group? own message? bot? text only?
   → memory: append to the group's history (SQLite)
   → guardrail: hourly/daily caps, per-chat cooldown
@@ -104,8 +107,8 @@ incoming message (teleproto NewMessage)
 ```
 
 Key modules: `src/engine/pipeline.ts` (flow), `src/ai/brain.ts` (decision),
-`src/engine/guardrail.ts` (limits), `src/research/` (web research),
-`src/db/*` (storage).
+`src/engine/guardrail.ts` (limits), `src/engine/pause.ts` (redelivery gate),
+`src/research/` (web research), `src/db/*` (storage).
 
 ## Thinking & web research
 

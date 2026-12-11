@@ -45,6 +45,13 @@ const appConfigSchema = z.object({
   MAX_DELAY_MS: z.coerce.number().int().nonnegative().default(30_000),
   COOLDOWN_AFTER_SEND_MS: z.coerce.number().int().nonnegative().default(120_000),
 
+  // Listener pause: arming on any incoming message makes the listener go quiet
+  // for this long — every later arrival, in every group, is dropped — so
+  // Telegram redeliveries of one update are absorbed instead of answered five
+  // times. Work already in flight keeps running. Clamped to [20s, 6min], so the
+  // bot always resumes on its own. See src/engine/pause.ts.
+  LISTENER_PAUSE_MS: z.coerce.number().int().nonnegative().default(60_000),
+
   // Thinking & web research (see src/research/)
   // Triage gates research to messages that state factual claims which could
   // have gone stale — sports, news, prices, statuses — and skips banter.

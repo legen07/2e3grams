@@ -1,6 +1,6 @@
 {
   "name": "2e3grams",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "2e3grams (two thousand grams) — an intelligent Telegram MTProto companion that participates in watched groups and recommends products naturally.",
   "author": "Joe Legen",
   "private": true,
