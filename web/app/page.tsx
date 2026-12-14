@@ -11,6 +11,7 @@ import { GroupsTab } from "../components/GroupsTab.tsx";
 import { ProductsTab } from "../components/ProductsTab.tsx";
 import { ResearchDataTab } from "../components/ResearchDataTab.tsx";
 import { LimitsTab } from "../components/LimitsTab.tsx";
+import { TelegramGroupsModal } from "../components/TelegramGroupsModal.tsx";
 import {
   api,
   type CategoryView,
@@ -31,6 +32,7 @@ export default function Page() {
   const [research, setResearch] = useState<ResearchStat[]>([]);
   const [tab, setTab] = useState<TabId>("rate");
   const [restartKeys, setRestartKeys] = useState<string[]>([]);
+  const [telegramGroupsOpen, setTelegramGroupsOpen] = useState(false);
 
   const loadSettings = useCallback(async () => {
     const data = await api<{ categories: CategoryView[]; version: string }>("/api/settings");
@@ -105,7 +107,18 @@ export default function Page() {
             />
           )}
           {tab === "limits" && <LimitsTab />}
-          {tab === "groups" && <GroupsTab groups={groups} onChanged={loadRuntime} />}
+          {tab === "groups" && (
+            <div style={{ position: "relative" }}>
+              <GroupsTab groups={groups} onChanged={loadRuntime} />
+              <button
+                className="btn small ghost"
+                style={{ marginTop: 10, float: "right" }}
+                onClick={() => setTelegramGroupsOpen(true)}
+              >
+                List all Telegram groups
+              </button>
+            </div>
+          )}
           {tab === "products" && <ProductsTab products={products} onChanged={loadRuntime} />}
           {tab === "research-data" && <ResearchDataTab stats={research} onChanged={loadRuntime} />}
         </main>
@@ -117,6 +130,8 @@ export default function Page() {
           path={logs?.log.path ?? null}
         />
       </div>
+
+      <TelegramGroupsModal open={telegramGroupsOpen} onClose={() => setTelegramGroupsOpen(false)} />
 
       <Ticker
         groups={stats?.groups ?? 0}

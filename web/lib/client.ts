@@ -64,6 +64,17 @@ export interface WatchedGroup {
   createdAt: string;
 }
 
+export interface TelegramGroup {
+  chatId: string;
+  title: string | null;
+  username: string | null;
+  type: "group" | "supergroup" | "channel" | "user" | "unknown";
+  isGroup: boolean;
+  isChannel: boolean;
+  unreadCount: number;
+  participantsCount: number | null;
+}
+
 export interface Product {
   id: number;
   name: string;

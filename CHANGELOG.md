@@ -1,10 +1,16 @@
 # Changelog
 
+## [0.6.1] - 2026-12-14
+
+### Fixed
+
+- Wired teleproto and the logs
 ## [0.6.0] - 2026-12-14
 
 ### Added
 
 - Added Gui
+
 ## [0.5.1] - 2026-12-11
 
 ### Fixed
