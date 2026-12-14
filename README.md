@@ -54,17 +54,20 @@ chat id. Paste those ids into `bun run manage` → Watched groups → Add.
 
 ## Scripts
 
-| Script              | Does                                                   |
-| ------------------- | ------------------------------------------------------ |
-| `bun start`         | Run the service                                        |
-| `bun run dev`       | Run with auto-reload on file changes (`--hot`)         |
-| `bun run smoke`     | Connect-only credential check                          |
-| `bun run manage`    | Manage watched groups & products (SQLite, interactive) |
-| `bun run fmt`       | Format the project                                     |
-| `bun run fmt:check` | Verify formatting                                      |
-| `bun run check`     | Type check (`bun check`)                               |
-| `bun test`          | Run the test suite                                     |
-| `bun run precommit` | fmt + types + tests, the full gate                     |
+| Script              | Does                                                     |
+| ------------------- | -------------------------------------------------------- |
+| `bun start`         | Run the service                                          |
+| `bun run dev`       | Run with auto-reload on file changes (`--hot`)           |
+| `bun run smoke`     | Connect-only credential check                            |
+| `bun run manage`    | Manage watched groups & products (SQLite, interactive)   |
+| `bun run fmt`       | Format the project                                       |
+| `bun run fmt:check` | Verify formatting                                        |
+| `bun run check`     | Type check (`bun check`)                                 |
+| `bun test`          | Run the test suite                                       |
+| `bun run web:dev`   | Start the control panel (Next.js, http://localhost:3000) |
+| `bun run web:build` | Production build of the control panel                    |
+| `bun run web:start` | Serve the built control panel                            |
+| `bun run precommit` | fmt + types + tests, the full gate                       |
 
 ## Configuration
 
@@ -89,6 +92,9 @@ the full list and defaults. Notable knobs:
 | `RESEARCH_MAX_READS`                      | 2                          | Pages opened per message                                                                      |
 | `RESEARCH_TIMEOUT_MS`                     | 30000                      | Hard deadline for the whole research run                                                      |
 | `RESEARCH_NOTE_FRESH_MS`                  | 21600000                   | How long verified facts stay reusable per group                                               |
+| `DB_PATH`                                 | `data/2e3grams.sqlite`     | The SQLite file (groups, products, memory, action log, research notes)                        |
+| `LOG_LEVEL`                               | `info`                     | Console log verbosity (`debug`, `info`, `warn`, `error`)                                      |
+| `LOG_FILE`                                | `data/logs/2e3grams.log`   | Mirror of the console log, appended for the control panel; empty disables it                  |
 
 ## How it works
 
@@ -140,6 +146,35 @@ its search → read → answer ReAct cycle, the current date baked into the prom
 query deduping and action-gating — stripped of its paid Jina endpoints, token
 trackers and evaluation stack, and re-tooled for group-chat scale. It needs no
 API keys: search is DuckDuckGo's HTML endpoint and pages are fetched directly.
+
+## Control panel (web)
+
+`web/` is a Next.js 16 + React 19 local panel (Bloomberg front-page style —
+see `design-demos/` for the concept history). It edits every setting and
+constant listed on this page, and shows the live log tail, the counted action
+log, and the watched groups, product catalog and research cache.
+
+```bash
+cd web && bun install       # once
+bun run web:dev             # from repo root → http://localhost:3000
+```
+
+The panel runs on Node (via `bunx next`) and talks to the same state as the
+bot: it parses the root `.env` directly and opens the same SQLite file, so no
+environment variables need to be duplicated. The two processes coexist
+unmodified — WAL mode on both sides, and the schema has a single source of
+truth in `src/db/schema.ts` (migrated identically by `bun:sqlite` for the bot
+and `node:sqlite` for the panel).
+
+Two live modes:
+
+- **Settings** — written to `.env` and applied on the bot's next start; the
+  panel names the keys it touched and asks for the restart.
+- **Data** — groups, products and the research cache hit SQLite directly and
+  apply immediately, no restart needed.
+
+Local-only by design: no auth, no deploy target, port 3000 on localhost.
+See `web/README.md` for the tab-by-tab tour and the read-only limits tab.
 
 ## Running responsibly
 

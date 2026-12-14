@@ -1,10 +1,16 @@
 # Changelog
 
+## [0.6.0] - 2026-12-14
+
+### Added
+
+- Added Gui
 ## [0.5.1] - 2026-12-11
 
 ### Fixed
 
 - Gatting the message. And pausing updates listener for 1 min after every message.
+
 ## [Unreleased]
 
 ### Added

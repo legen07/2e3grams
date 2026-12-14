@@ -1,11 +1,11 @@
-import type { Database } from "bun:sqlite";
-import { execute, one } from "./client.ts";
+import type { SqlDb } from "./driver.ts";
+import { execute, one } from "./driver.ts";
 
 export type ActionKind = "reply" | "reaction";
 
 /** Records an action the account took (drives rate limits and metrics). */
 export function logAction(
-  db: Database,
+  db: SqlDb,
   chatId: string,
   action: ActionKind,
   messageId: number | null = null,
@@ -22,7 +22,7 @@ export function logAction(
 
 /** Counts actions in a chat since the given epoch millisecond. */
 export function actionsSince(
-  db: Database,
+  db: SqlDb,
   chatId: string,
   sinceMs: number,
   action?: ActionKind,
@@ -45,7 +45,7 @@ export function actionsSince(
 }
 
 /** Epoch millisecond of the last action in a chat, or null when there was none. */
-export function lastActionAt(db: Database, chatId: string): number | null {
+export function lastActionAt(db: SqlDb, chatId: string): number | null {
   const row = one<{ ts: number | null }>(
     db,
     "SELECT MAX(ts) AS ts FROM action_log WHERE chat_id = ?",

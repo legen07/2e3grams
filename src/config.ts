@@ -6,7 +6,7 @@ const logLevelSchema = z.enum(["debug", "info", "warn", "error"]);
  * Full configuration required to run the 2e3grams service.
  * BUN loads `.env` into `process.env` automatically — no dotenv needed.
  */
-const appConfigSchema = z.object({
+export const appConfigSchema = z.object({
   // Telegram MTProto — create an app at https://my.telegram.org/apps
   TG_API_ID: z.coerce.number().int().positive(),
   TG_API_HASH: z
@@ -68,13 +68,17 @@ const appConfigSchema = z.object({
     .positive()
     .default(6 * 60 * 60 * 1000),
 
+  // Optional: mirror every log line into a file (relative to the repo root).
+  // The web panel tails this to show what the service is doing.
+  LOG_FILE: z.string().trim().default("data/logs/2e3grams.log"),
+
   LOG_LEVEL: logLevelSchema.default("info"),
 });
 
 export type AppConfig = z.infer<typeof appConfigSchema>;
 
 /** Lightweight configuration for the `manage` CLI (no Telegram/AI needed). */
-const dbConfigSchema = z.object({
+export const dbConfigSchema = z.object({
   DB_PATH: z.string().trim().default("data/2e3grams.sqlite"),
   LOG_LEVEL: logLevelSchema.default("info"),
 });

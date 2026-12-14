@@ -1,0 +1,45 @@
+import { NextRequest, NextResponse } from "next/server";
+import { Groups, db, execute } from "../../../lib/db.ts";
+
+export const dynamic = "force-dynamic";
+
+export async function GET() {
+  return NextResponse.json({ groups: Groups.listGroups(db()) });
+}
+
+export async function POST(req: NextRequest) {
+  const body = (await req.json()) as { chatId?: string; title?: string; persona?: string };
+  const chatId = body.chatId?.trim();
+  if (!chatId) return NextResponse.json({ error: "chatId required" }, { status: 400 });
+  try {
+    const group = Groups.addGroup(
+      db(),
+      chatId,
+      body.title?.trim() || null,
+      body.persona?.trim() || null,
+    );
+    return NextResponse.json({ group });
+  } catch {
+    return NextResponse.json({ error: `already watching ${chatId}` }, { status: 409 });
+  }
+}
+
+export async function PATCH(req: NextRequest) {
+  const body = (await req.json()) as { chatId: string; active?: boolean; persona?: string | null };
+  if (body.active !== undefined) Groups.setGroupActive(db(), body.chatId, body.active);
+  if (body.persona !== undefined) {
+    execute(
+      db(),
+      "UPDATE watched_groups SET persona = ? WHERE chat_id = ?",
+      body.persona,
+      body.chatId,
+    );
+  }
+  return NextResponse.json({ ok: true });
+}
+
+export async function DELETE(req: NextRequest) {
+  const chatId = req.nextUrl.searchParams.get("chatId");
+  if (!chatId) return NextResponse.json({ error: "chatId required" }, { status: 400 });
+  return NextResponse.json({ removed: Groups.removeGroup(db(), chatId) });
+}

@@ -1,5 +1,5 @@
-import type { Database } from "bun:sqlite";
-import { all, execute, one } from "./client.ts";
+import type { SqlDb } from "./driver.ts";
+import { all, execute, one } from "./driver.ts";
 
 export interface WatchedGroup {
   id: number;
@@ -30,20 +30,20 @@ function toGroup(row: GroupRow): WatchedGroup {
   };
 }
 
-export function listGroups(db: Database, opts: { activeOnly?: boolean } = {}): WatchedGroup[] {
+export function listGroups(db: SqlDb, opts: { activeOnly?: boolean } = {}): WatchedGroup[] {
   const sql = opts.activeOnly
     ? "SELECT * FROM watched_groups WHERE active = 1 ORDER BY id"
     : "SELECT * FROM watched_groups ORDER BY id";
   return all<GroupRow>(db, sql).map(toGroup);
 }
 
-export function findGroup(db: Database, chatId: string): WatchedGroup | null {
+export function findGroup(db: SqlDb, chatId: string): WatchedGroup | null {
   const row = one<GroupRow>(db, "SELECT * FROM watched_groups WHERE chat_id = ?", chatId);
   return row ? toGroup(row) : null;
 }
 
 export function addGroup(
-  db: Database,
+  db: SqlDb,
   chatId: string,
   title: string | null = null,
   persona: string | null = null,
@@ -59,11 +59,11 @@ export function addGroup(
   return toGroup(row);
 }
 
-export function removeGroup(db: Database, chatId: string): boolean {
+export function removeGroup(db: SqlDb, chatId: string): boolean {
   return execute(db, "DELETE FROM watched_groups WHERE chat_id = ?", chatId).changes > 0;
 }
 
-export function setGroupActive(db: Database, chatId: string, active: boolean): boolean {
+export function setGroupActive(db: SqlDb, chatId: string, active: boolean): boolean {
   return (
     execute(db, "UPDATE watched_groups SET active = ? WHERE chat_id = ?", active ? 1 : 0, chatId)
       .changes > 0

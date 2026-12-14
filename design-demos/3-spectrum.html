@@ -1,0 +1,783 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>2e3grams · Spectrum</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --paper: #FBFAF7;
+        --ink: #191D23;
+        --ink2: #4B5563;
+        --faint: #5C6571;
+        --hair: #E6E3DB;
+        --hair2: #D8D4C9;
+        --sky: #0370A8;
+        --violet: #7C3AED;
+        --pink: #DB2777;
+        --amber: #B45309;
+        --blue: #2563EB;
+        --emerald: #059669;
+        --slate: #475569;
+        --rust: #C2410C;
+        --sans: "Inter",system-ui,sans-serif;
+        --mono: "JetBrains Mono",ui-monospace,Menlo,monospace;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        background: var(--paper);
+        color: var(--ink);
+        font-family: var(--sans);
+        font-size: 14px;
+        -webkit-font-smoothing: antialiased;
+      }
+      .app {
+        display: grid;
+        grid-template-columns: 264px 1fr;
+        height: 100vh;
+      }
+
+      /* sidebar */
+      .side {
+        border-right: 1px solid var(--hair);
+        display: flex;
+        flex-direction: column;
+        background: #f6f4ee;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 18px 20px 17px;
+        border-bottom: 1px solid var(--hair);
+      }
+      .logo {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        position: relative;
+        overflow: hidden;
+        background: conic-gradient(
+          var(--sky),
+          var(--violet),
+          var(--pink),
+          var(--amber),
+          var(--emerald),
+          var(--sky)
+        );
+      }
+      .logo::after {
+        content: "";
+        position: absolute;
+        inset: 3px;
+        border-radius: 7px;
+        background: #f6f4ee;
+      }
+      .logo::before {
+        content: "";
+        position: absolute;
+        inset: 12px;
+        border-radius: 3px;
+        background: var(--ink);
+        z-index: 1;
+      }
+      .brand .n {
+        font-weight: 700;
+        font-size: 15.5px;
+        letter-spacing: -0.01em;
+      }
+      .brand .n span {
+        color: var(--faint);
+        font-weight: 500;
+      }
+      .brand .s {
+        font-size: 12px;
+        color: var(--faint);
+      }
+      .nav {
+        padding: 14px 12px;
+        overflow: auto;
+        flex: 1;
+      }
+      .nav h4 {
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--faint);
+        padding: 10px 8px 6px;
+      }
+      .nav a {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 7px 9px;
+        border-radius: 7px;
+        text-decoration: none;
+        color: var(--ink2);
+        font-size: 14px;
+      }
+      .nav a:hover {
+        background: #00000008;
+      }
+      .nav a.on {
+        background: #fff;
+        box-shadow: 0 0 0 1px var(--hair2);
+        color: var(--ink);
+        font-weight: 500;
+      }
+      .chip {
+        width: 9px;
+        height: 9px;
+        border-radius: 3px;
+        flex: none;
+      }
+      .nav a .n {
+        font-family: var(--mono);
+        font-size: 12px;
+        color: var(--faint);
+        margin-left: auto;
+      }
+      .side-foot {
+        border-top: 1px solid var(--hair);
+        padding: 13px 20px;
+        font-family: var(--mono);
+        font-size: 12px;
+        color: var(--faint);
+        line-height: 1.8;
+      }
+      .side-foot b {
+        color: var(--ink2);
+        font-weight: 500;
+      }
+
+      /* main */
+      .main {
+        overflow: auto;
+        padding: 26px 34px 44px;
+        max-width: 1180px;
+      }
+      .page-head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 3px;
+      }
+      .pill {
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--amber);
+        background: #fdeedd;
+        border: 1px solid #f2d8ae;
+        padding: 2px 9px;
+        border-radius: 20px;
+      }
+      h1 {
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.015em;
+      }
+      .lede {
+        color: var(--ink2);
+        font-size: 14px;
+        max-width: 64ch;
+        margin: 7px 0 24px;
+      }
+
+      .card {
+        border: 1px solid var(--hair);
+        border-radius: 11px;
+        background: #fff;
+        margin-bottom: 22px;
+        overflow: hidden;
+      }
+      .card-h {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 13px 18px;
+        border-bottom: 1px solid var(--hair);
+        background: #fcfbf8;
+      }
+      .card-h h2 {
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .card-h .bar {
+        width: 4px;
+        height: 15px;
+        border-radius: 2px;
+        flex: none;
+      }
+      .card-h .tag {
+        font-family: var(--mono);
+        font-size: 12px;
+        color: var(--faint);
+        margin-left: auto;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 1fr 224px;
+        gap: 22px;
+        align-items: center;
+        padding: 12px 18px;
+        border-bottom: 1px solid #f1efe9;
+      }
+      .row:last-child {
+        border-bottom: none;
+      }
+      .row:hover {
+        background: #fdfcfa;
+      }
+      .k {
+        font-size: 14px;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .k code {
+        font-family: var(--mono);
+        font-size: 11.5px;
+        color: var(--ink2);
+        background: #f3f1ea;
+        border: 1px solid var(--hair);
+        padding: 1px 6px;
+        border-radius: 4px;
+      }
+      .d {
+        font-size: 13px;
+        color: var(--faint);
+        margin-top: 2px;
+        line-height: 1.5;
+      }
+      .ctl {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        justify-content: flex-end;
+      }
+
+      .stepper {
+        display: flex;
+        align-items: center;
+        border: 1px solid var(--hair2);
+        border-radius: 7px;
+        overflow: hidden;
+        background: #fff;
+      }
+      .stepper button {
+        width: 28px;
+        height: 30px;
+        background: #faf9f5;
+        border: none;
+        border-right: 1px solid var(--hair);
+        color: var(--ink2);
+        font-size: 15px;
+        cursor: pointer;
+        font-family: var(--mono);
+      }
+      .stepper button:last-of-type {
+        border-right: none;
+        border-left: 1px solid var(--hair);
+      }
+      .stepper button:hover {
+        background: #f0eee7;
+        color: var(--ink);
+      }
+      .stepper .val {
+        font-family: var(--mono);
+        font-size: 13px;
+        min-width: 72px;
+        text-align: center;
+        height: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .unit {
+        font-family: var(--mono);
+        font-size: 12px;
+        color: var(--faint);
+      }
+
+      .rng {
+        position: relative;
+        width: 200px;
+        height: 32px;
+      }
+      .rng input {
+        width: 100%;
+        -webkit-appearance: none;
+        appearance: none;
+        height: 4px;
+        border-radius: 3px;
+        background: linear-gradient(to right, var(--blue) 19%, #e3e0d6 19%);
+        margin-top: 14px;
+        outline: none;
+      }
+      .rng input::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: #fff;
+        border: 2.5px solid var(--blue);
+        box-shadow: 0 1px 3px #0004;
+        cursor: grab;
+      }
+      .rng-lab {
+        display: flex;
+        justify-content: space-between;
+        font-family: var(--mono);
+        font-size: 12px;
+        color: var(--faint);
+        margin-top: 2px;
+      }
+      .note {
+        font-family: var(--mono);
+        font-size: 12px;
+        color: #6e5a10;
+        background: #fdf6e3;
+        border: 1px solid #f4e4b4;
+        border-radius: 5px;
+        padding: 3px 8px;
+      }
+
+      .sw {
+        width: 38px;
+        height: 22px;
+        border-radius: 20px;
+        background: #e3e0d6;
+        border: 1px solid var(--hair2);
+        position: relative;
+        cursor: pointer;
+      }
+      .sw::after {
+        content: "";
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 2px #0003;
+        transition: 0.15s;
+      }
+      .sw.on {
+        background: var(--emerald);
+        border-color: #047857;
+      }
+      .sw.on::after {
+        left: 18px;
+      }
+
+      .grp {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 5px 14px;
+        align-items: center;
+        padding: 13px 18px;
+        border-bottom: 1px solid #f1efe9;
+      }
+      .grp:last-child {
+        border-bottom: none;
+      }
+      .grp .t {
+        font-size: 13.5px;
+        font-weight: 500;
+      }
+      .grp .cid {
+        font-family: var(--mono);
+        font-size: 12px;
+        color: var(--faint);
+      }
+      .grp .persona {
+        font-size: 13px;
+        color: var(--ink2);
+        margin-top: 2px;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .grp .persona::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 3px;
+        background: var(--violet);
+        flex: none;
+      }
+
+      /* logs */
+      .logs {
+        border: 1px solid var(--hair);
+        border-radius: 11px;
+        background: #fff;
+        overflow: hidden;
+      }
+      .logs-h {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 12px 18px;
+        border-bottom: 1px solid var(--hair);
+        background: #fcfbf8;
+      }
+      .logs-h h2 {
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .legend {
+        margin-left: auto;
+        display: flex;
+        gap: 12px;
+        font-family: var(--mono);
+        font-size: 12px;
+        color: var(--faint);
+      }
+      .legend i {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 3px;
+        margin-right: 5px;
+        vertical-align: 0;
+      }
+      .stream {
+        font-family: var(--mono);
+        font-size: 12.5px;
+        line-height: 1.8;
+        max-height: 290px;
+        overflow: auto;
+        padding: 8px 0;
+      }
+      .ln {
+        display: flex;
+        gap: 10px;
+        padding: 1px 18px;
+        white-space: nowrap;
+      }
+      .ln:hover {
+        background: #f7f6f2;
+      }
+      .ts {
+        color: var(--faint);
+        flex: none;
+      }
+      .lv {
+        flex: none;
+        width: 46px;
+        font-weight: 500;
+        font-size: 12px;
+        padding-top: 2px;
+      }
+      .lv.info {
+        color: var(--sky);
+      }
+      .lv.debug {
+        color: var(--faint);
+      }
+      .lv.warn {
+        color: var(--amber);
+      }
+      .lv.error {
+        color: var(--rust);
+      }
+      .msg {
+        color: var(--ink2);
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .msg .k2 {
+        color: var(--faint);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="side">
+        <div class="brand">
+          <div class="logo"></div>
+          <div>
+            <div class="n">2e3<span>grams</span></div>
+            <div class="s">settings &amp; logs</div>
+          </div>
+        </div>
+        <nav class="nav">
+          <h4>Telegram</h4>
+          <a href="#"
+            ><span class="chip" style="background: var(--sky)"></span>Connection
+            <span class="n">5</span></a
+          >
+          <h4>Behaviour</h4>
+          <a href="#"
+            ><span class="chip" style="background: var(--pink)"></span>Reply identity
+            <span class="n">1</span></a
+          >
+          <a class="on" href="#"
+            ><span class="chip" style="background: var(--amber)"></span>Rate &amp; timing
+            <span class="n">5</span></a
+          >
+          <a href="#"
+            ><span class="chip" style="background: var(--blue)"></span>Listener pause
+            <span class="n">1</span></a
+          >
+          <a href="#"
+            ><span class="chip" style="background: var(--emerald)"></span>Web research
+            <span class="n">6</span></a
+          >
+          <h4>Brain</h4>
+          <a href="#"
+            ><span class="chip" style="background: var(--violet)"></span>Intelligence
+            <span class="n">4</span></a
+          >
+          <h4>Machine</h4>
+          <a href="#"
+            ><span class="chip" style="background: var(--slate)"></span>System
+            <span class="n">2</span></a
+          >
+          <a href="#"
+            ><span class="chip" style="background: var(--rust)"></span>Runtime data
+            <span class="n">db</span></a
+          >
+        </nav>
+        <div class="side-foot">
+          <b>@eli_aibot</b> · session ok<br />
+          LOG_LEVEL <b>info</b> · 2 groups watched
+        </div>
+      </aside>
+
+      <main class="main">
+        <div class="page-head">
+          <h1>Rate &amp; timing</h1>
+          <span class="pill">env · guardrails</span>
+        </div>
+        <p class="lede">
+          How often the account may act in each watched group, and how long it waits before it does.
+          Caps are counted against the real action log.
+        </p>
+
+        <div class="card">
+          <div class="card-h">
+            <span class="bar" style="background: var(--amber)"></span>
+            <h2>Guardrails</h2>
+            <span class="tag">5 knobs · per group</span>
+          </div>
+          <div class="row">
+            <div>
+              <div class="k">Hourly cap <code>MAX_REPLIES_PER_HOUR</code></div>
+              <div class="d">Max counted actions per group per hour.</div>
+            </div>
+            <div class="ctl">
+              <div class="stepper">
+                <button>−</button>
+                <div class="val">4</div>
+                <button>+</button>
+              </div>
+              <span class="unit">/ hour</span>
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <div class="k">Daily cap <code>MAX_REPLIES_PER_DAY</code></div>
+              <div class="d">Max counted actions per group per day.</div>
+            </div>
+            <div class="ctl">
+              <div class="stepper">
+                <button>−</button>
+                <div class="val">20</div>
+                <button>+</button>
+              </div>
+              <span class="unit">/ day</span>
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <div class="k">Min delay <code>MIN_DELAY_MS</code></div>
+              <div class="d">Floor of the human-like delay window before acting.</div>
+            </div>
+            <div class="ctl">
+              <div class="stepper">
+                <button>−</button>
+                <div class="val">5 000</div>
+                <button>+</button>
+              </div>
+              <span class="unit">ms</span>
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <div class="k">Max delay <code>MAX_DELAY_MS</code></div>
+              <div class="d">Ceiling of the human-like delay window before acting.</div>
+            </div>
+            <div class="ctl">
+              <div class="stepper">
+                <button>−</button>
+                <div class="val">30 000</div>
+                <button>+</button>
+              </div>
+              <span class="unit">ms</span>
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <div class="k">Cooldown after send <code>COOLDOWN_AFTER_SEND_MS</code></div>
+              <div class="d">Silence imposed on the group after each counted action.</div>
+            </div>
+            <div class="ctl">
+              <div class="stepper">
+                <button>−</button>
+                <div class="val">120 000</div>
+                <button>+</button>
+              </div>
+              <span class="unit">ms</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h">
+            <span class="bar" style="background: var(--blue)"></span>
+            <h2>Listener pause</h2>
+            <span class="tag">redelivery gate</span>
+          </div>
+          <div class="row">
+            <div>
+              <div class="k">Pause window <code>LISTENER_PAUSE_MS</code></div>
+              <div class="d">
+                After any incoming message the listener goes quiet globally — later arrivals are
+                dropped, so a redelivered update is never answered twice.
+              </div>
+            </div>
+            <div class="ctl">
+              <div>
+                <div class="rng">
+                  <input type="range" min="20000" max="360000" step="5000" value="60000" />
+                </div>
+                <div class="rng-lab"><span>20s</span><span>01:00</span><span>6:00</span></div>
+              </div>
+              <span class="note">clamped 20s ↔ 6:00</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h">
+            <span class="bar" style="background: var(--violet)"></span>
+            <h2>Watched groups</h2>
+            <span class="tag">runtime · sqlite</span>
+          </div>
+          <div class="grp">
+            <div>
+              <div class="t">Accra Builders <span class="cid">-1001234567890</span></div>
+              <div class="persona">founders building tools for local markets</div>
+            </div>
+            <div class="sw on"></div>
+          </div>
+          <div class="grp">
+            <div>
+              <div class="t">Legon Tech Circle <span class="cid">-1002049558812</span></div>
+              <div class="persona">students, hardware + ML</div>
+            </div>
+            <div class="sw on"></div>
+          </div>
+        </div>
+
+        <div class="logs">
+          <div class="logs-h">
+            <h2>Log stream</h2>
+            <span class="legend"
+              ><span><i style="background: var(--sky)"></i>info</span
+              ><span><i style="background: var(--amber)"></i>warn</span
+              ><span><i style="background: var(--rust)"></i>error</span></span
+            >
+          </div>
+          <div class="stream">
+            <div class="ln">
+              <span class="ts">13:30:33.412</span><span class="lv info">INFO</span
+              ><span class="msg"
+                >incoming
+                <span class="k2"
+                  >{"chat":"Accra Builders","from":"@kwame","text":"anyone tried the new…"}</span
+                ></span
+              >
+            </div>
+            <div class="ln">
+              <span class="ts">13:30:33.413</span><span class="lv info">INFO</span
+              ><span class="msg">listener paused <span class="k2">{"for":"60s"}</span></span>
+            </div>
+            <div class="ln">
+              <span class="ts">13:31:02.871</span><span class="lv info">INFO</span
+              ><span class="msg"
+                >staying quiet
+                <span class="k2"
+                  >{"chat":"Accra Builders","why":"in-joke, nothing to add"}</span
+                ></span
+              >
+            </div>
+            <div class="ln">
+              <span class="ts">13:31:40.220</span><span class="lv debug">DEBUG</span
+              ><span class="msg"
+                >research step
+                <span class="k2"
+                  >{"step":1,"action":"search","think":"need current squad status"}</span
+                ></span
+              >
+            </div>
+            <div class="ln">
+              <span class="ts">13:32:05.117</span><span class="lv info">INFO</span
+              ><span class="msg"
+                >grounded by research
+                <span class="k2">{"notes":3,"before":"reply","after":"reply"}</span></span
+              >
+            </div>
+            <div class="ln">
+              <span class="ts">13:32:11.604</span><span class="lv info">INFO</span
+              ><span class="msg"
+                >replied
+                <span class="k2"
+                  >{"chat":"Accra Builders","product":12,"action":"reply"}</span
+                ></span
+              >
+            </div>
+            <div class="ln">
+              <span class="ts">13:38:44.003</span><span class="lv warn">WARN</span
+              ><span class="msg">flood wait 7s — pausing before one retry</span>
+            </div>
+            <div class="ln">
+              <span class="ts">13:39:12.330</span><span class="lv info">INFO</span
+              ><span class="msg"
+                >reacted <span class="k2">{"chat":"Legon Tech Circle","reaction":"👍"}</span></span
+              >
+            </div>
+            <div class="ln">
+              <span class="ts">13:40:02.118</span><span class="lv error">ERROR</span
+              ><span class="msg">send failed <span class="k2">{"error":"TimeoutError"}</span></span>
+            </div>
+            <div class="ln">
+              <span class="ts">13:41:07.740</span><span class="lv info">INFO</span
+              ><span class="msg">listener paused <span class="k2">{"for":"60s"}</span></span>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

@@ -1,6 +1,6 @@
 import { generateObject, type LanguageModel } from "ai";
 import { z } from "zod";
-import type { Database } from "bun:sqlite";
+import type { SqlDb } from "../db/driver.ts";
 import type { AppConfig } from "../config.ts";
 import { focusKey, freshNotes, saveNotes, type ResearchNote } from "../db/research.ts";
 import { log } from "../logger.ts";
@@ -42,7 +42,7 @@ export function budgetFrom(config: AppConfig): ResearchBudget {
 }
 
 export interface ThinkInput {
-  db: Database;
+  db: SqlDb;
   chatId: string;
   /** Claims the plan stage wants verified, as short search-ready phrases. */
   focus: string[];

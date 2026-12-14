@@ -1,4 +1,4 @@
-import type { Database } from "bun:sqlite";
+import type { SqlDb } from "../db/driver.ts";
 import { actionsSince, lastActionAt, logAction, type ActionKind } from "../db/metrics.ts";
 
 export interface GuardrailLimits {
@@ -18,7 +18,7 @@ export interface GuardrailVerdict {
  */
 export class Guardrail {
   constructor(
-    private readonly db: Database,
+    private readonly db: SqlDb,
     private readonly limits: GuardrailLimits,
   ) {}
 

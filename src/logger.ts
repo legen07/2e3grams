@@ -1,3 +1,6 @@
+import { appendFileSync, mkdirSync } from "node:fs";
+import { dirname, isAbsolute, resolve } from "node:path";
+
 export type LogLevel = "debug" | "info" | "warn" | "error";
 
 const RANK: Record<LogLevel, number> = { debug: 10, info: 20, warn: 30, error: 40 };
@@ -15,18 +18,43 @@ export function setLogLevel(level: LogLevel): void {
   currentRank = RANK[level];
 }
 
+/** Optional file mirror, set via LOG_FILE (relative to the repo root). */
+const LOG_FILE = process.env.LOG_FILE?.trim() ?? "";
+let logDirEnsured = false;
+let logPathResolved = false;
+let logPath = "";
+
+function appendFile(line: string): void {
+  if (!LOG_FILE) return;
+  try {
+    if (!logPathResolved) {
+      logPath = isAbsolute(LOG_FILE) ? LOG_FILE : resolve(process.cwd(), LOG_FILE);
+      mkdirSync(dirname(logPath), { recursive: true });
+      logPathResolved = true;
+      logDirEnsured = true;
+    }
+    appendFileSync(logPath, `${line}\n`);
+  } catch {
+    // The file mirror must never break the service — stdout is still served.
+  }
+  if (!logDirEnsured) logDirEnsured = true;
+}
+
 function write(level: LogLevel, message: unknown, extra?: unknown): void {
   if (RANK[level] < currentRank) return;
   const stamp = new Date().toISOString();
   const tag = `${COLOR[level]}${level.toUpperCase().padEnd(5)}${RESET}`;
   const body = extra === undefined ? message : `${String(message)} ${JSON.stringify(extra)}`;
   const stream = level === "error" || level === "warn" ? process.stderr : process.stdout;
-  stream.write(`${stamp} ${tag} ${body}\n`);
+  const line = `${stamp} ${tag} ${body}`;
+  stream.write(`${line}\n`);
+  appendFile(`${stamp} ${level.toUpperCase().padEnd(5)} ${body}`);
 }
 
 /**
  * Tiny zero-dependency logger. One line per event, structured `extra`
- * serialized inline so flushed output stays greppable.
+ * serialized inline so flushed output stays greppable. Set LOG_FILE to mirror
+ * every line into a file (the web panel tails it).
  */
 export const log = {
   debug: (message: unknown, extra?: unknown) => write("debug", message, extra),

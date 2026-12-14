@@ -1,5 +1,5 @@
-import type { Database } from "bun:sqlite";
-import { all, execute } from "./client.ts";
+import type { SqlDb } from "./driver.ts";
+import { all, execute } from "./driver.ts";
 
 /**
  * One verified fact the thinking loop pulled from the web. `question` is the
@@ -53,7 +53,7 @@ export function focusKey(claims: string[]): string {
 }
 
 /** Persists freshly verified notes under the run's focus key. */
-export function saveNotes(db: Database, chatId: string, key: string, notes: ResearchNote[]): void {
+export function saveNotes(db: SqlDb, chatId: string, key: string, notes: ResearchNote[]): void {
   for (const note of notes) {
     execute(
       db,
@@ -72,7 +72,7 @@ export function saveNotes(db: Database, chatId: string, key: string, notes: Rese
 
 /** Notes for this group + claim set that are still inside the reuse window, oldest first. */
 export function freshNotes(
-  db: Database,
+  db: SqlDb,
   chatId: string,
   key: string,
   freshMs: number,
@@ -88,7 +88,7 @@ export function freshNotes(
 }
 
 /** Drops every research note for a chat. Returns the number of removed rows. */
-export function forgetResearch(db: Database, chatId: string): number {
+export function forgetResearch(db: SqlDb, chatId: string): number {
   return execute(db, "DELETE FROM research_notes WHERE chat_id = ?", chatId).changes;
 }
 
@@ -99,7 +99,7 @@ export interface ResearchStats {
   latest: number | null;
 }
 
-export function researchStats(db: Database): ResearchStats[] {
+export function researchStats(db: SqlDb): ResearchStats[] {
   return all<ResearchStats>(
     db,
     "SELECT chat_id AS chatId, COUNT(*) AS total, MAX(ts) AS latest FROM research_notes GROUP BY chat_id ORDER BY latest DESC",

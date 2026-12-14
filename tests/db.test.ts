@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import type { Database } from "bun:sqlite";
+import type { SqlDb } from "../src/db/driver.ts";
 import { all, execute, openDb } from "../src/db/client.ts";
 import { addGroup, findGroup, listGroups, removeGroup, setGroupActive } from "../src/db/groups.ts";
 import {
@@ -11,7 +11,7 @@ import {
 } from "../src/db/products.ts";
 import { forgetChat, recentMemory, remember } from "../src/db/memory.ts";
 
-function freshDb(): Database {
+function freshDb(): SqlDb {
   return openDb(":memory:");
 }
 

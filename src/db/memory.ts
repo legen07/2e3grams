@@ -1,5 +1,5 @@
-import type { Database } from "bun:sqlite";
-import { all, execute } from "./client.ts";
+import type { SqlDb } from "./driver.ts";
+import { all, execute } from "./driver.ts";
 
 export type MemoryRole = "user" | "assistant" | "system";
 
@@ -34,7 +34,7 @@ function toMemory(row: MemoryRow): MemoryEntry {
 
 /** Appends one message of a conversation to the group's memory. */
 export function remember(
-  db: Database,
+  db: SqlDb,
   chatId: string,
   role: MemoryRole,
   content: string,
@@ -52,7 +52,7 @@ export function remember(
 }
 
 /** Returns the most recent entries for a chat, oldest first. */
-export function recentMemory(db: Database, chatId: string, limit = 20): MemoryEntry[] {
+export function recentMemory(db: SqlDb, chatId: string, limit = 20): MemoryEntry[] {
   const rows = all<MemoryRow>(
     db,
     "SELECT * FROM memory WHERE chat_id = ? ORDER BY ts DESC, id DESC LIMIT ?",
@@ -63,6 +63,6 @@ export function recentMemory(db: Database, chatId: string, limit = 20): MemoryEn
 }
 
 /** Wipes a chat's memory. Returns the number of removed entries. */
-export function forgetChat(db: Database, chatId: string): number {
+export function forgetChat(db: SqlDb, chatId: string): number {
   return execute(db, "DELETE FROM memory WHERE chat_id = ?", chatId).changes;
 }

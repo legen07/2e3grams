@@ -1,0 +1,22 @@
+{
+  "name": "2e3grams-web",
+  "private": true,
+  "type": "module",
+  "description": "2e3grams control panel — settings, runtime data and logs (Bloomberg front-page language)",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "next": "^16.5.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^7.0.0"
+  }
+}

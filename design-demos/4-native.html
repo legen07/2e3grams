@@ -1,0 +1,680 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>2e3grams · Native</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --tg: #2AABEE;
+        --tg-d: #1C93CE;
+        --tg-dd: #0E7BB0;
+        --ink: #17212B;
+        --ink2: #5B6B7B;
+        --faint: #5C6875;
+        --bg: #EAF1F7;
+        --card: #FFFFFF;
+        --hair: #DCE5EC;
+        --bubble: #FFFFFF;
+        --mine: #E3F2FB;
+        --green: #4DCB71;
+        --amber: #F0A030;
+        --red: #E05A4E;
+        --sky: #2AABEE;
+        --sans: "Inter",system-ui,sans-serif;
+        --mono: "Inter",system-ui,sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--sans);
+        font-size: 14px;
+        -webkit-font-smoothing: antialiased;
+      }
+      .app {
+        display: grid;
+        grid-template-columns: 1fr 380px;
+        height: 100vh;
+      }
+
+      /* chat-style header */
+      .frame {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 13px 20px;
+        background: var(--card);
+        border-bottom: 1px solid var(--hair);
+      }
+      .av {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        flex: none;
+        background: linear-gradient(150deg, var(--tg), var(--tg-dd));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-weight: 700;
+        font-size: 15px;
+        letter-spacing: -0.02em;
+      }
+      .head .name {
+        font-size: 15.5px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .verified {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--tg-dd);
+        color: #fff;
+        font-size: 9px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .head .stat {
+        font-size: 12px;
+        color: #1f7a3d;
+        font-weight: 500;
+      }
+      .head .stat span {
+        color: var(--faint);
+        font-weight: 400;
+      }
+      .head-right {
+        margin-left: auto;
+        display: flex;
+        gap: 8px;
+      }
+      .hbtn {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 1px solid var(--hair);
+        background: #f6fafd;
+        color: var(--ink2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-size: 15px;
+      }
+      .hbtn:hover {
+        background: #eaf3fa;
+      }
+
+      /* tabs */
+      .tabs {
+        display: flex;
+        gap: 6px;
+        padding: 11px 20px 0;
+        background: var(--card);
+        border-bottom: 1px solid var(--hair);
+      }
+      .tab {
+        padding: 8px 14px 10px;
+        border-radius: 9px 9px 0 0;
+        font-size: 13px;
+        color: var(--ink2);
+        cursor: pointer;
+        border: 1px solid transparent;
+        border-bottom: none;
+        position: relative;
+        top: 1px;
+      }
+      .tab.on {
+        background: var(--bg);
+        border-color: var(--hair);
+        color: var(--tg-dd);
+        font-weight: 600;
+      }
+      .tab .b {
+        font-size: 12px;
+        background: #e3eaf1;
+        color: var(--ink2);
+        border-radius: 9px;
+        padding: 1px 6px;
+        margin-left: 6px;
+        font-weight: 500;
+      }
+      .tab.on .b {
+        background: var(--tg);
+        color: #fff;
+      }
+
+      .scroll {
+        overflow: auto;
+        padding: 18px 20px 30px;
+        flex: 1;
+      }
+      .card {
+        background: var(--card);
+        border-radius: 14px;
+        box-shadow: 0 1px 2px #00000012;
+        border: 1px solid var(--hair);
+        margin-bottom: 16px;
+        overflow: hidden;
+      }
+      .card h2 {
+        font-size: 14.5px;
+        font-weight: 600;
+        padding: 14px 18px 0;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .card h2 .sub {
+        font-size: 11.5px;
+        color: var(--faint);
+        font-weight: 400;
+      }
+      .card .cd {
+        font-size: 12.5px;
+        color: var(--ink2);
+        padding: 5px 18px 12px;
+        font-size: 13px;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 10px 16px;
+        align-items: center;
+        padding: 11px 18px;
+        border-top: 1px solid #eff4f8;
+      }
+      .k {
+        font-size: 14px;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .k code {
+        font-family: ui-monospace, Menlo, monospace;
+        font-size: 12px;
+        color: var(--tg-dd);
+        background: #e8f4fb;
+        padding: 2px 7px;
+        border-radius: 5px;
+      }
+      .d {
+        font-size: 13px;
+        color: var(--faint);
+        margin-top: 1px;
+      }
+
+      .ctl {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .seg {
+        display: flex;
+        border: 1px solid var(--hair);
+        border-radius: 9px;
+        overflow: hidden;
+        background: #f8fbfd;
+      }
+      .seg button {
+        width: 28px;
+        height: 29px;
+        background: transparent;
+        border: none;
+        color: var(--ink2);
+        font-size: 15px;
+        cursor: pointer;
+      }
+      .seg button:hover {
+        background: #e8f2f9;
+      }
+      .seg .v {
+        font-family: ui-monospace, Menlo, monospace;
+        font-size: 13px;
+        min-width: 70px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 8px;
+        border-left: 1px solid var(--hair);
+        border-right: 1px solid var(--hair);
+        height: 29px;
+      }
+      .unit {
+        font-size: 12px;
+        color: var(--faint);
+      }
+
+      .sw {
+        width: 40px;
+        height: 23px;
+        border-radius: 20px;
+        background: #c9d5de;
+        position: relative;
+        cursor: pointer;
+        transition: 0.15s;
+      }
+      .sw::after {
+        content: "";
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 19px;
+        height: 19px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 3px #0004;
+        transition: 0.15s;
+      }
+      .sw.on {
+        background: var(--tg);
+      }
+      .sw.on::after {
+        left: 19px;
+      }
+
+      .grp {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        gap: 12px;
+        align-items: center;
+        padding: 12px 18px;
+        border-top: 1px solid #eff4f8;
+      }
+      .gav {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .grp .t {
+        font-size: 13.5px;
+        font-weight: 600;
+      }
+      .grp .cid {
+        font-family: ui-monospace, Menlo, monospace;
+        font-size: 12px;
+        color: var(--faint);
+      }
+      .grp .persona {
+        font-size: 13px;
+        color: var(--ink2);
+        margin-top: 1px;
+      }
+
+      /* bubbles */
+      .rail {
+        border-left: 1px solid var(--hair);
+        background: var(--bg);
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+      .rail-h {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 13px 18px;
+        background: var(--card);
+        border-bottom: 1px solid var(--hair);
+      }
+      .rail-h h2 {
+        font-size: 14.5px;
+        font-weight: 600;
+      }
+      .rail-h .live {
+        font-size: 12px;
+        color: #1f7a3d;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .rail-h .live::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--green);
+      }
+      .rail-h .f {
+        margin-left: auto;
+        font-size: 12px;
+        color: var(--faint);
+      }
+      .bubbles {
+        flex: 1;
+        overflow: auto;
+        padding: 16px 16px 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+      .day {
+        align-self: center;
+        font-size: 12px;
+        color: var(--faint);
+        background: #0000000d;
+        padding: 3px 10px;
+        border-radius: 12px;
+        margin: 4px 0;
+      }
+      .b {
+        max-width: 92%;
+        padding: 7px 11px;
+        border-radius: 13px;
+        font-size: 13px;
+        line-height: 1.5;
+        position: relative;
+        box-shadow: 0 1px 1px #00000010;
+      }
+      .b .lab {
+        font-family: ui-monospace, Menlo, monospace;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        display: block;
+        margin-bottom: 1px;
+      }
+      .b .ts2 {
+        font-size: 12px;
+        color: #9aa7b4;
+        float: right;
+        margin-left: 8px;
+        margin-top: 3px;
+      }
+      .b.in {
+        align-self: flex-start;
+        background: var(--bubble);
+        border-bottom-left-radius: 4px;
+        color: var(--ink);
+      }
+      .b.out {
+        align-self: flex-end;
+        background: var(--mine);
+        border-bottom-right-radius: 4px;
+        color: var(--ink);
+      }
+      .b.in .lab {
+        color: var(--sky);
+      }
+      .b.out .lab {
+        color: var(--tg-dd);
+      }
+      .b.warn {
+        align-self: flex-start;
+        background: #fef3e2;
+      }
+      .b.warn .lab {
+        color: var(--amber);
+      }
+      .b.err {
+        align-self: flex-start;
+        background: #fdecea;
+      }
+      .b.err .lab {
+        color: var(--red);
+      }
+      .b .j {
+        font-family: ui-monospace, Menlo, monospace;
+        font-size: 12px;
+        color: var(--ink2);
+        background: #00000008;
+        border-radius: 5px;
+        padding: 2px 6px;
+        display: inline-block;
+        margin-top: 3px;
+      }
+      .rail-f {
+        border-top: 1px solid var(--hair);
+        background: var(--card);
+        padding: 10px 16px;
+        font-size: 12px;
+        color: var(--faint);
+        display: flex;
+        gap: 14px;
+      }
+      .rail-f b {
+        color: var(--ink2);
+        font-weight: 500;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <div class="frame">
+        <header class="head">
+          <div class="av">2e3</div>
+          <div>
+            <div class="name">2e3grams control <span class="verified">✓</span></div>
+            <div class="stat">online <span>· watching 2 groups · @eli_aibot</span></div>
+          </div>
+          <div class="head-right">
+            <div class="hbtn" title="search">⌕</div>
+            <div class="hbtn" title="menu">≡</div>
+          </div>
+        </header>
+        <div class="tabs">
+          <div class="tab on">Rate &amp; timing <span class="b">5</span></div>
+          <div class="tab">Listener pause <span class="b">1</span></div>
+          <div class="tab">Groups</div>
+          <div class="tab">Research</div>
+        </div>
+
+        <div class="scroll">
+          <div class="card">
+            <h2>Guardrails <span class="sub">per watched group</span></h2>
+            <div class="cd">
+              How often the account may act in each group, and how long it waits before it does.
+            </div>
+            <div class="row">
+              <div>
+                <div class="k">Hourly cap <code>MAX_REPLIES_PER_HOUR</code></div>
+                <div class="d">Max counted actions per group per hour.</div>
+              </div>
+              <div class="ctl">
+                <div class="seg">
+                  <button>−</button>
+                  <div class="v">4</div>
+                  <button>+</button>
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <div>
+                <div class="k">Daily cap <code>MAX_REPLIES_PER_DAY</code></div>
+                <div class="d">Max counted actions per group per day.</div>
+              </div>
+              <div class="ctl">
+                <div class="seg">
+                  <button>−</button>
+                  <div class="v">20</div>
+                  <button>+</button>
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <div>
+                <div class="k">Min delay <code>MIN_DELAY_MS</code></div>
+                <div class="d">Floor of the human-like delay window.</div>
+              </div>
+              <div class="ctl">
+                <div class="seg">
+                  <button>−</button>
+                  <div class="v">5 000</div>
+                  <button>+</button>
+                </div>
+                <span class="unit">ms</span>
+              </div>
+            </div>
+            <div class="row">
+              <div>
+                <div class="k">Max delay <code>MAX_DELAY_MS</code></div>
+                <div class="d">Ceiling of the human-like delay window.</div>
+              </div>
+              <div class="ctl">
+                <div class="seg">
+                  <button>−</button>
+                  <div class="v">30 000</div>
+                  <button>+</button>
+                </div>
+                <span class="unit">ms</span>
+              </div>
+            </div>
+            <div class="row">
+              <div>
+                <div class="k">Cooldown after send <code>COOLDOWN_AFTER_SEND_MS</code></div>
+                <div class="d">Silence after each counted action.</div>
+              </div>
+              <div class="ctl">
+                <div class="seg">
+                  <button>−</button>
+                  <div class="v">120 000</div>
+                  <button>+</button>
+                </div>
+                <span class="unit">ms</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Listener pause</h2>
+            <div class="cd">
+              After any message the listener goes quiet globally — redelivered copies are absorbed,
+              never answered twice.
+            </div>
+            <div class="row">
+              <div>
+                <div class="k">Pause window <code>LISTENER_PAUSE_MS</code></div>
+                <div class="d">
+                  Currently 60 000 ms · clamped between 20 s and 6:00, so it always resumes by
+                  itself.
+                </div>
+              </div>
+              <div class="ctl">
+                <div class="seg">
+                  <button>−</button>
+                  <div class="v">60 000</div>
+                  <button>+</button>
+                </div>
+                <span class="unit">ms</span>
+              </div>
+            </div>
+            <div class="row">
+              <div>
+                <div class="k">Web research <code>RESEARCH_ENABLED</code></div>
+                <div class="d">Verify stale claims on the live web before replying.</div>
+              </div>
+              <div class="sw on"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Watched groups <span class="sub">runtime · sqlite</span></h2>
+            <div class="grp">
+              <div class="gav" style="background: #c66e3c">AB</div>
+              <div>
+                <div class="t">Accra Builders <span class="cid">-1001234567890</span></div>
+                <div class="persona">founders building tools for local markets</div>
+              </div>
+              <div class="sw on"></div>
+            </div>
+            <div class="grp">
+              <div class="gav" style="background: #3c8fc6">LT</div>
+              <div>
+                <div class="t">Legon Tech Circle <span class="cid">-1002049558812</span></div>
+                <div class="persona">students, hardware + ML</div>
+              </div>
+              <div class="sw on"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="rail">
+        <div class="rail-h">
+          <h2>Live log</h2>
+          <span class="live">recording</span><span class="f">info</span>
+        </div>
+        <div class="bubbles">
+          <span class="day">Today · 13:30</span>
+          <div class="b in">
+            <span class="lab">INCOMING</span>@kwame in Accra Builders<span class="ts2">13:30</span
+            ><br />anyone tried the new…
+          </div>
+          <div class="b out">
+            <span class="lab">LISTENER PAUSED</span>for 60s<span class="ts2">13:30</span>
+          </div>
+          <div class="b in">
+            <span class="lab">STAYING QUIET</span>in-joke, nothing to add<span class="ts2"
+              >13:31</span
+            >
+          </div>
+          <div class="b out">
+            <span class="lab">RESEARCH STEP</span
+            ><span class="j">search · need current squad status</span><span class="ts2">13:31</span>
+          </div>
+          <div class="b out">
+            <span class="lab">GROUNDED BY RESEARCH</span
+            ><span class="j">notes: 3 · reply → reply</span><span class="ts2">13:32</span>
+          </div>
+          <div class="b out">
+            <span class="lab">REPLIED</span><span class="j">product 12 · action: reply</span
+            ><span class="ts2">13:32</span>
+          </div>
+          <div class="b warn">
+            <span class="lab">WARN</span>flood wait 7s — one retry<span class="ts2">13:38</span>
+          </div>
+          <div class="b out">
+            <span class="lab">REACTED</span><span class="j">Legon Tech Circle · 👍</span
+            ><span class="ts2">13:39</span>
+          </div>
+          <div class="b err">
+            <span class="lab">ERROR</span>send failed<span class="j">TimeoutError</span
+            ><span class="ts2">13:40</span>
+          </div>
+          <div class="b in">
+            <span class="lab">INCOMING</span><span class="j">Legon Tech Circle · 48211</span
+            ><span class="ts2">13:42</span>
+          </div>
+        </div>
+        <div class="rail-f">
+          <span>level <b>info</b></span
+          ><span><b>10</b> events</span><span>since <b>13:30</b></span>
+        </div>
+      </aside>
+    </div>
+  </body>
+</html>

@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import type { Database } from "bun:sqlite";
+import type { SqlDb } from "../src/db/driver.ts";
 import { openDb } from "../src/db/client.ts";
 import {
   focusKey,
@@ -20,7 +20,7 @@ import {
 } from "../src/research/loop.ts";
 import type { AppConfig } from "../src/config.ts";
 
-function freshDb(): Database {
+function freshDb(): SqlDb {
   return openDb(":memory:");
 }
 

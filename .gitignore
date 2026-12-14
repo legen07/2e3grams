@@ -1,5 +1,11 @@
 # Dependencies
 node_modules/
+# Next.js (web app build output)
+web/.next/
+web/.tmp/
+web/.chrome-profile/
+next-env.d.ts
+
 # Bun cache / temp moved out of the project should it ever be placed here
 .bun/
 .tmp/
@@ -26,3 +32,7 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
+
+# Design tooling scratch (huashu-design demos live in design-demos/)
+.huashu-design/
+.chrome-profile/

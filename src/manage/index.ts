@@ -1,4 +1,4 @@
-import type { Database } from "bun:sqlite";
+import type { SqlDb } from "../db/driver.ts";
 import { addGroup, listGroups, removeGroup, setGroupActive } from "../db/groups.ts";
 import { addProduct, listProducts, removeProduct, setProductActive } from "../db/products.ts";
 import { forgetResearch, researchStats } from "../db/research.ts";
@@ -29,7 +29,7 @@ function choose(title: string, options: string[]): string | null {
 const ON = `${GREEN}on${RESET}`;
 const OFF = `${DIM}off${RESET}`;
 
-function showGroups(db: Database): void {
+function showGroups(db: SqlDb): void {
   const groups = listGroups(db);
   if (groups.length === 0) {
     console.log(`${DIM}(no watched groups yet — add one)${RESET}`);
@@ -42,7 +42,7 @@ function showGroups(db: Database): void {
   }
 }
 
-function showProducts(db: Database): void {
+function showProducts(db: SqlDb): void {
   const products = listProducts(db);
   if (products.length === 0) {
     console.log(`${DIM}(no products yet — add one)${RESET}`);
@@ -56,7 +56,7 @@ function showProducts(db: Database): void {
   }
 }
 
-async function groupsMenu(db: Database): Promise<void> {
+async function groupsMenu(db: SqlDb): Promise<void> {
   const action = await choose("Watched groups", [
     "List",
     "Add",
@@ -100,7 +100,7 @@ async function groupsMenu(db: Database): Promise<void> {
   }
 }
 
-async function productsMenu(db: Database): Promise<void> {
+async function productsMenu(db: SqlDb): Promise<void> {
   const action = await choose("Products", ["List", "Add", "Remove", "Pause / resume", "Back"]);
   if (!action || action === "Back") return;
 
@@ -150,7 +150,7 @@ async function productsMenu(db: Database): Promise<void> {
   }
 }
 
-async function researchMenu(db: Database): Promise<void> {
+async function researchMenu(db: SqlDb): Promise<void> {
   const action = await choose("Research notes", ["List groups", "Clear a group", "Back"]);
   if (!action || action === "Back") return;
 

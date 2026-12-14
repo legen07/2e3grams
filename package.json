@@ -1,6 +1,6 @@
 {
   "name": "2e3grams",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "2e3grams (two thousand grams) — an intelligent Telegram MTProto companion that participates in watched groups and recommends products naturally.",
   "author": "Joe Legen",
   "private": true,
@@ -14,6 +14,9 @@
     "fmt:check": "bun fmt --check .",
     "check": "bun check",
     "test": "bun test",
+    "web:dev": "cd web && bunx next dev -p 3000",
+    "web:build": "cd web && bunx next build",
+    "web:start": "cd web && bunx next start -p 3000",
     "precommit": "bun fmt --check . && bun check && bun test",
     "prepare": "bun scripts/install-hooks.ts",
     "hooks:install": "bun scripts/install-hooks.ts",
