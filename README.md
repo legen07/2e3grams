@@ -67,7 +67,7 @@ chat id. Paste those ids into `bun run manage` → Watched groups → Add.
 | `bun run web:dev`   | Start the control panel (Next.js, http://localhost:3000) |
 | `bun run web:build` | Production build of the control panel                    |
 | `bun run web:start` | Serve the built control panel                            |
-| `bun run precommit` | fmt + types + tests, the full gate                       |
+| `bun run precommit` | types + tests, the full gate                       |
 
 ## Configuration
 

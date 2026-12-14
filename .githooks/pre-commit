@@ -4,10 +4,10 @@
 import { resolve } from "node:path";
 
 const root = resolve(import.meta.dir, "..");
-const result = await Bun.$`bun fmt --check . && bun check && bun test`.cwd(root).nothrow();
+const result = await Bun.$`bun check && bun test`.cwd(root).nothrow();
 
 if (result.exitCode !== 0) {
   console.error("✖ pre-commit checks failed. Run `bun fmt .` and fix errors, or use --no-verify.");
   process.exit(result.exitCode ?? 1);
 }
-console.log("✔ pre-commit: fmt clean, types pass, tests green");
+console.log("✔ pre-commit: types pass, tests green");

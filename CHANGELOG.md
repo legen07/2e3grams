@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.2] - 2026-12-14
+
+### Changed
+
+- Removed the precommit formatting shit.
 ## [0.6.1] - 2026-12-14
 
 ### Fixed
