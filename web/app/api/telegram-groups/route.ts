@@ -10,7 +10,7 @@ export interface TelegramGroupRow {
   chatId: string;
   title: string | null;
   username: string | null;
-  type: "group" | "supergroup" | "channel" | "user" | "unknown";
+  type: "group" | "supergroup";
   isGroup: boolean;
   isChannel: boolean;
   unreadCount: number;
@@ -23,10 +23,7 @@ function classify(dialog: {
   entity?: { megagroup?: boolean; username?: string } | null;
 }): TelegramGroupRow["type"] {
   if (dialog.isChannel && dialog.entity?.megagroup) return "supergroup";
-  if (dialog.isChannel) return "channel";
-  if (dialog.isGroup) return "group";
-  if (!dialog.isGroup && !dialog.isChannel && dialog.entity?.username) return "user";
-  return "unknown";
+  return "group";
 }
 
 export async function GET() {
@@ -57,24 +54,30 @@ export async function GET() {
       );
     }
 
-    // Fetch up to 200 dialogs — enough for a typical account; groups/channels are
-    // sorted by recency so the active ones appear first.
+    // Fetch up to 200 dialogs — enough for a typical account; groups are sorted
+    // by recency so the active ones appear first.
     const dialogs = await client.getDialogs({ limit: 200 });
 
-    const groups: TelegramGroupRow[] = dialogs.map((d) => {
-      const entity = (d as { entity?: unknown }).entity as
-        { username?: string; participantsCount?: number; megagroup?: boolean } | null | undefined;
-      return {
-        chatId: String(d.id ?? ""),
-        title: d.title ?? d.name ?? null,
-        username: entity?.username ?? null,
-        type: classify({ isGroup: !!d.isGroup, isChannel: !!d.isChannel, entity }),
-        isGroup: !!d.isGroup,
-        isChannel: !!d.isChannel,
-        unreadCount: d.unreadCount ?? 0,
-        participantsCount: entity?.participantsCount ?? null,
-      };
-    });
+    // Only genuine Telegram groups (basic groups and supergroups). Channels,
+    // private chats and anything else are excluded.
+    const groups: TelegramGroupRow[] = dialogs
+      .filter((d) => d.isGroup)
+      .map((d) => {
+        const entity = (d as { entity?: unknown }).entity as
+          | { username?: string; participantsCount?: number; megagroup?: boolean }
+          | null
+          | undefined;
+        return {
+          chatId: String(d.id ?? ""),
+          title: d.title ?? d.name ?? null,
+          username: entity?.username ?? null,
+          type: classify({ isGroup: !!d.isGroup, isChannel: !!d.isChannel, entity }),
+          isGroup: !!d.isGroup,
+          isChannel: !!d.isChannel,
+          unreadCount: d.unreadCount ?? 0,
+          participantsCount: entity?.participantsCount ?? null,
+        };
+      });
 
     return NextResponse.json({ groups });
   } catch (err) {

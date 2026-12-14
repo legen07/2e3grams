@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.3] - 2026-12-14
+
+### Fixed
+
+- The List available groups modal now only  show groups. The scroll is working and clicking on the Id copies it.
 ## [0.6.2] - 2026-12-14
 
 ### Changed
