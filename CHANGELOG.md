@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.4] - 2026-12-14
+
+### Fixed
+
+- "copied" when id is clicked now shows under and not beside.
 ## [0.6.3] - 2026-12-14
 
 ### Fixed

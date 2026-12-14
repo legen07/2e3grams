@@ -95,8 +95,10 @@ export function TelegramGroupsModal({ open, onClose }: Props) {
                         </div>
                       </td>
                       <td>
-                        <code>{g.chatId}</code>
-                        {copied === g.chatId && <span className="saved">copied</span>}
+                        <div className="chat-cell">
+                          <code>{g.chatId}</code>
+                          {copied === g.chatId && <span className="saved">copied</span>}
+                        </div>
                       </td>
                       <td>
                         <span className="type-badge group">{g.type}</span>

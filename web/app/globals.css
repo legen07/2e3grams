@@ -744,6 +744,12 @@ select.sel {
   font-size: 13px;
   vertical-align: top;
 }
+.chat-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+}
 .modal table th {
   font-family: var(--mono);
   font-size: 11px;
