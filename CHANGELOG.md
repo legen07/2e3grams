@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.5] - 2026-12-14
+
+### Changed
+
+- build and start with one command.
 ## [0.6.4] - 2026-12-14
 
 ### Fixed
