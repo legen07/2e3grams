@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.6] - 2026-12-15
+
+### Fixed
+
+- Made the webpage a full screen page. So that the header and the footer is seen from every where.
 ## [0.6.5] - 2026-12-14
 
 ### Changed

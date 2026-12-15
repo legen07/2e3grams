@@ -11,14 +11,15 @@ interface Props {
   actions: ActionRow[];
   enabled: boolean;
   path: string | null;
+  className?: string;
 }
 
-export function Wires({ lines, actions, enabled, path }: Props) {
+export function Wires({ lines, actions, enabled, path, className }: Props) {
   const [level, setLevel] = useState<Level>("ALL");
   const shown = level === "ALL" ? lines : lines.filter((l) => l.level === level);
 
   return (
-    <aside className="wires">
+    <aside className={`wires ${className ?? ""}`}>
       <div className="wires-h">
         <h3>The wires</h3>
         <span className="live">● {enabled ? "live" : "no file"}</span>

@@ -23,6 +23,19 @@ import {
 
 const POLL_MS = 4000;
 
+/** Detects tablet-or-smaller screens so the shell can collapse panes into drawers. */
+function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState(false);
+  useEffect(() => {
+    const mql = window.matchMedia(query);
+    setMatches(mql.matches);
+    const handler = (e: MediaQueryListEvent) => setMatches(e.matches);
+    mql.addEventListener("change", handler);
+    return () => mql.removeEventListener("change", handler);
+  }, [query]);
+  return matches;
+}
+
 export default function Page() {
   const [version, setVersion] = useState("…");
   const [categories, setCategories] = useState<CategoryView[] | null>(null);
@@ -34,6 +47,13 @@ export default function Page() {
   const [restartKeys, setRestartKeys] = useState<string[]>([]);
   const [telegramGroupsOpen, setTelegramGroupsOpen] = useState(false);
 
+  /* drawer state */
+  const [navOpen, setNavOpen] = useState(false);
+  const [wiresOpen, setWiresOpen] = useState(false);
+  const isTabletOrLess = useMediaQuery("(max-width: 900px)");
+  const isMobile = useMediaQuery("(max-width: 600px)");
+
+  /* on desktop the panes are always visible in the grid; on <=tablet they live in drawers */
   const loadSettings = useCallback(async () => {
     const data = await api<{ categories: CategoryView[]; version: string }>("/api/settings");
     setCategories(data.categories);
@@ -77,69 +97,186 @@ export default function Page() {
 
   return (
     <div className="sheet">
-      <Masthead
-        version={version}
-        groups={stats?.groups ?? 0}
-        actionsToday={stats?.actionsToday ?? 0}
-        researchNotes={stats?.researchNotes ?? 0}
-        lastEvent={stats?.lastEvent ?? null}
-        logEnabled={logs?.log.enabled ?? false}
-      />
-
-      <div className="cols">
-        <SideNav
-          categories={categories ?? []}
-          groups={groups.filter((g) => g.active).length}
-          products={products.filter((p) => p.active).length}
-          active={tab}
-          onSelect={setTab}
+      <header className="mast">
+        <Masthead
+          version={version}
+          groups={stats?.groups ?? 0}
+          actionsToday={stats?.actionsToday ?? 0}
+          researchNotes={stats?.researchNotes ?? 0}
+          lastEvent={stats?.lastEvent ?? null}
+          logEnabled={logs?.log.enabled ?? false}
         />
+      </header>
 
-        <main className="mid">
-          <Banner keys={restartKeys} onDismiss={() => setRestartKeys([])} />
-          {!categories && <p className="sec-d">Loading settings…</p>}
-          {activeCategory && (
-            <KnobTable
-              key={activeCategory.id}
-              category={activeCategory}
-              onSaved={loadSettings}
-              onRestart={(key) => setRestartKeys((ks) => (ks.includes(key) ? ks : [...ks, key]))}
-            />
-          )}
-          {tab === "limits" && <LimitsTab />}
-          {tab === "groups" && (
-            <div style={{ position: "relative" }}>
-              <GroupsTab groups={groups} onChanged={loadRuntime} />
-              <button
-                className="btn small ghost"
-                style={{ marginTop: 10, float: "right" }}
-                onClick={() => setTelegramGroupsOpen(true)}
-              >
-                List all Telegram groups
-              </button>
-            </div>
-          )}
-          {tab === "products" && <ProductsTab products={products} onChanged={loadRuntime} />}
-          {tab === "research-data" && <ResearchDataTab stats={research} onChanged={loadRuntime} />}
-        </main>
+      <main className="mid">
+        <div className="cols">
+          {/* left pane — navigation */}
+          <nav className="nav">
+            {categories && (
+              <>
+                {[
+                  { title: "Telegram", group: "Telegram" },
+                  { title: "Brain", group: "Brain" },
+                  { title: "Voice", group: "Voice" },
+                  { title: "Behaviour", group: "Behaviour" },
+                  { title: "Machine", group: "Machine" },
+                ].map((s) => {
+                  const rows = categories
+                    .filter((c) => c.group === s.group)
+                    .map((c) => ({ id: c.id as TabId, label: c.label, count: c.knobs.length }));
+                  return (
+                    <div key={s.title}>
+                      <h4>{s.title}</h4>
+                      {rows.map((r) => (
+                        <button
+                          key={r.id}
+                          className={tab === r.id ? "on" : ""}
+                          onClick={() => {
+                            setTab(r.id);
+                            if (isTabletOrLess) setNavOpen(false);
+                          }}
+                          aria-current={tab === r.id}
+                        >
+                          {r.label}
+                          {r.count !== undefined && <span className="n">{r.count}</span>}
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })}
+                <h4>Read-only</h4>
+                <button
+                  className={tab === "limits" ? "on" : ""}
+                  onClick={() => {
+                    setTab("limits");
+                    if (isTabletOrLess) setNavOpen(false);
+                  }}
+                >
+                  Machine limits
+                </button>
+                <div className="note">
+                  Env knobs are written straight to <b>.env</b> — validated by the same Zod schema
+                  the bot boots with, so a bad value dies here, not at startup. Runtime rows hit
+                  SQLite and take effect on the next message, no restart.
+                </div>
+              </>
+            )}
+          </nav>
 
-        <Wires
-          lines={logs?.log.lines ?? []}
-          actions={logs?.actions ?? []}
-          enabled={logs?.log.enabled ?? false}
-          path={logs?.log.path ?? null}
-        />
+          {/* center pane — scrollable content */}
+          <div className="flex-fill">
+            <Banner keys={restartKeys} onDismiss={() => setRestartKeys([])} />
+            {!categories && <p className="sec-d">Loading settings…</p>}
+            {activeCategory && (
+              <KnobTable
+                key={activeCategory.id}
+                category={activeCategory}
+                onSaved={loadSettings}
+                onRestart={(key) =>
+                  setRestartKeys((ks) => (ks.includes(key) ? ks : [...ks, key]))
+                }
+              />
+            )}
+            {tab === "limits" && <LimitsTab />}
+            {tab === "groups" && (
+              <div style={{ position: "relative" }}>
+                <GroupsTab groups={groups} onChanged={loadRuntime} />
+                <button
+                  className="btn small ghost"
+                  style={{ marginTop: 10, float: "right" }}
+                  onClick={() => setTelegramGroupsOpen(true)}
+                >
+                  List all Telegram groups
+                </button>
+              </div>
+            )}
+            {tab === "products" && <ProductsTab products={products} onChanged={loadRuntime} />}
+            {tab === "research-data" && (
+              <ResearchDataTab stats={research} onChanged={loadRuntime} />
+            )}
+          </div>
+
+          {/* right pane — wires (log rail), inline on desktop */}
+          <Wires
+            className="wires inline"
+            lines={logs?.log.lines ?? []}
+            actions={logs?.actions ?? []}
+            enabled={logs?.log.enabled ?? false}
+            path={logs?.log.path ?? null}
+          />
+        </div>
+      </main>
+
+      <div className="status-bar">
+        <b>GUARDRAIL</b> {stats?.actionsToday ?? 0} counted actions today &nbsp;·&nbsp;
+        <b>GROUPS</b> {stats?.groups ?? 0} watched &nbsp;·&nbsp;
+        <b>RESEARCH</b> {stats?.researchNotes ?? 0} notes cached &nbsp;·&nbsp;
+        <b>LOG_FILE</b> {logs?.log.path ?? "off"} &nbsp;·&nbsp;
+        <b>DB</b> {dbPath} &nbsp;·&nbsp;
+        <span>Panels read live; env edits apply on next bot start</span>
       </div>
 
-      <TelegramGroupsModal open={telegramGroupsOpen} onClose={() => setTelegramGroupsOpen(false)} />
+      {/* collapsible nav drawer (left) */}
+      <div className={`overlay-backdrop ${navOpen ? "open" : ""}`} onClick={() => setNavOpen(false)} />
+      <aside
+        className={`overlay-pane nav-pane ${navOpen ? "open" : ""}`}
+      >
+        <header>
+          <h2>Controls</h2>
+          <button className="close" onClick={() => setNavOpen(false)}>
+            Close
+          </button>
+        </header>
+        <div className="pane-body">
+          <SideNav
+            categories={categories ?? []}
+            groups={groups.filter((g) => g.active).length}
+            products={products.filter((p) => p.active).length}
+            active={tab}
+            onSelect={(t) => {
+              setTab(t);
+              if (isTabletOrLess) setNavOpen(false);
+            }}
+          />
+        </div>
+      </aside>
 
-      <Ticker
-        groups={stats?.groups ?? 0}
-        actionsToday={stats?.actionsToday ?? 0}
-        researchNotes={stats?.researchNotes ?? 0}
-        logFile={logs?.log.path ?? null}
-        dbPath={dbPath}
-      />
+      {/* collapsible wires drawer (right) */}
+      <div className={`overlay-backdrop ${wiresOpen ? "open" : ""}`} onClick={() => setWiresOpen(false)} />
+      <aside
+        className={`overlay-pane wires-pane ${wiresOpen ? "open" : ""}`}
+      >
+        <header>
+          <h2>The wires</h2>
+          <button className="close" onClick={() => setWiresOpen(false)}>
+            Close
+          </button>
+        </header>
+        <div className="pane-body">
+          <Wires
+            lines={logs?.log.lines ?? []}
+            actions={logs?.actions ?? []}
+            enabled={logs?.log.enabled ?? false}
+            path={logs?.log.path ?? null}
+          />
+        </div>
+      </aside>
+
+      {/* floating nav button (left) — visible on <=tablet */}
+      {isTabletOrLess && (
+        <button className="float-btn float-nav visible" onClick={() => setNavOpen(true)} aria-label="Open navigation">
+          ≡
+        </button>
+      )}
+
+      {/* floating logs button (right) — visible on <=tablet */}
+      {isTabletOrLess && (
+        <button className="float-btn float-wires visible" onClick={() => setWiresOpen(true)} aria-label="Open logs">
+          logs
+        </button>
+      )}
+
+      <TelegramGroupsModal open={telegramGroupsOpen} onClose={() => setTelegramGroupsOpen(false)} />
     </div>
   );
 }
