@@ -604,14 +604,17 @@ select.sel {
   gap: 8px;
   flex-shrink: 0;
 }
-.wire .ts {
-  color: var(--faint);
+.wire .wire-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   flex: none;
+}
+.wire .wire-meta .ts {
+  color: var(--faint);
 }
 .wire .lv {
   font-weight: 600;
-  flex: none;
-  width: 46px;
 }
 .wire .lv.info {
   color: var(--link);

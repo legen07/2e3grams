@@ -52,8 +52,10 @@ export function Wires({ lines, actions, enabled, path, className }: Props) {
 
       {shown.map((line, i) => (
         <div key={i} className={`wire ${line.level === "ERROR" ? "flash" : ""}`}>
-          <span className="ts">{line.ts.slice(11, 19)}</span>
-          <span className={`lv ${line.level.toLowerCase()}`}>{line.level}</span>
+          <div className="wire-meta">
+            <span className="ts">{line.ts.slice(11, 19)}</span>
+            <span className={`lv ${line.level.toLowerCase()}`}>{line.level}</span>
+          </div>
           <span className="m">{line.message}</span>
         </div>
       ))}

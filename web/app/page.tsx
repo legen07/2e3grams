@@ -144,6 +144,44 @@ export default function Page() {
                     </div>
                   );
                 })}
+                <div>
+                  <h4>Runtime — sqlite, live</h4>
+                  <button
+                    key="groups"
+                    className={tab === "groups" ? "on" : ""}
+                    onClick={() => {
+                      setTab("groups");
+                      if (isTabletOrLess) setNavOpen(false);
+                    }}
+                    aria-current={tab === "groups"}
+                  >
+                    Watched groups
+                    <span className="n">{groups.filter((g) => g.active).length}</span>
+                  </button>
+                  <button
+                    key="products"
+                    className={tab === "products" ? "on" : ""}
+                    onClick={() => {
+                      setTab("products");
+                      if (isTabletOrLess) setNavOpen(false);
+                    }}
+                    aria-current={tab === "products"}
+                  >
+                    Products
+                    <span className="n">{products.filter((p) => p.active).length}</span>
+                  </button>
+                  <button
+                    key="research-data"
+                    className={tab === "research-data" ? "on" : ""}
+                    onClick={() => {
+                      setTab("research-data");
+                      if (isTabletOrLess) setNavOpen(false);
+                    }}
+                    aria-current={tab === "research-data"}
+                  >
+                    Research notes
+                  </button>
+                </div>
                 <h4>Read-only</h4>
                 <button
                   className={tab === "limits" ? "on" : ""}

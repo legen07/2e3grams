@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.7] - 2026-12-15
+
+### Fixed
+
+- placed the "INFO" text under the time in the logs.
 ## [0.6.6] - 2026-12-15
 
 ### Fixed
