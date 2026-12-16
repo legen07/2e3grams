@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.8] - 2026-12-16
+
+### Fixed
+
+- Fixed the available groups modal. I was displaced before.
 ## [0.6.7] - 2026-12-15
 
 ### Fixed
