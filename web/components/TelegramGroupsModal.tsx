@@ -55,8 +55,8 @@ export function TelegramGroupsModal({ open, onClose }: Props) {
             </button>
           </div>
           <p className="modal-hint">
-            All groups in the signed-in Telegram account. Channels, bots and private
-            chats are not shown. Click a row to copy its chat id.
+            All groups in the signed-in Telegram account. Channels, bots and private chats are not
+            shown. Click a row to copy its chat id.
           </p>
           <div className="modal-list">
             {loading && <p className="modal-loading">Loading…</p>}
@@ -75,8 +75,8 @@ export function TelegramGroupsModal({ open, onClose }: Props) {
                   {groups.length === 0 ? (
                     <tr>
                       <td colSpan={4} className="kd">
-                        No groups found — make sure the bot is logged in and the
-                        session directory matches the one the service uses.
+                        No groups found — make sure the bot is logged in and the session directory
+                        matches the one the service uses.
                       </td>
                     </tr>
                   ) : (

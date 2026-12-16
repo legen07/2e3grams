@@ -210,9 +210,7 @@ export default function Page() {
                 key={activeCategory.id}
                 category={activeCategory}
                 onSaved={loadSettings}
-                onRestart={(key) =>
-                  setRestartKeys((ks) => (ks.includes(key) ? ks : [...ks, key]))
-                }
+                onRestart={(key) => setRestartKeys((ks) => (ks.includes(key) ? ks : [...ks, key]))}
               />
             )}
             {tab === "limits" && <LimitsTab />}
@@ -255,10 +253,11 @@ export default function Page() {
       </div>
 
       {/* collapsible nav drawer (left) */}
-      <div className={`overlay-backdrop ${navOpen ? "open" : ""}`} onClick={() => setNavOpen(false)} />
-      <aside
-        className={`overlay-pane nav-pane ${navOpen ? "open" : ""}`}
-      >
+      <div
+        className={`overlay-backdrop ${navOpen ? "open" : ""}`}
+        onClick={() => setNavOpen(false)}
+      />
+      <aside className={`overlay-pane nav-pane ${navOpen ? "open" : ""}`}>
         <header>
           <h2>Controls</h2>
           <button className="close" onClick={() => setNavOpen(false)}>
@@ -280,10 +279,11 @@ export default function Page() {
       </aside>
 
       {/* collapsible wires drawer (right) */}
-      <div className={`overlay-backdrop ${wiresOpen ? "open" : ""}`} onClick={() => setWiresOpen(false)} />
-      <aside
-        className={`overlay-pane wires-pane ${wiresOpen ? "open" : ""}`}
-      >
+      <div
+        className={`overlay-backdrop ${wiresOpen ? "open" : ""}`}
+        onClick={() => setWiresOpen(false)}
+      />
+      <aside className={`overlay-pane wires-pane ${wiresOpen ? "open" : ""}`}>
         <header>
           <h2>The wires</h2>
           <button className="close" onClick={() => setWiresOpen(false)}>
@@ -302,14 +302,22 @@ export default function Page() {
 
       {/* floating nav button (left) — visible on tablet-or-less */}
       {isTabletOrLess && (
-        <button className="float-btn float-nav visible" onClick={() => setNavOpen(true)} aria-label="Open navigation">
+        <button
+          className="float-btn float-nav visible"
+          onClick={() => setNavOpen(true)}
+          aria-label="Open navigation"
+        >
           ≡
         </button>
       )}
 
       {/* floating logs button (right) — visible on <=tablet */}
       {isTabletOrLess && (
-        <button className="float-btn float-wires visible" onClick={() => setWiresOpen(true)} aria-label="Open logs">
+        <button
+          className="float-btn float-wires visible"
+          onClick={() => setWiresOpen(true)}
+          aria-label="Open logs"
+        >
           logs
         </button>
       )}

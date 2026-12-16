@@ -64,9 +64,7 @@ export async function GET() {
       .filter((d) => d.isGroup)
       .map((d) => {
         const entity = (d as { entity?: unknown }).entity as
-          | { username?: string; participantsCount?: number; megagroup?: boolean }
-          | null
-          | undefined;
+          { username?: string; participantsCount?: number; megagroup?: boolean } | null | undefined;
         return {
           chatId: String(d.id ?? ""),
           title: d.title ?? d.name ?? null,
