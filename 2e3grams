@@ -1,0 +1,16 @@
+#!/usr/bin/env bun
+/**
+ * 2e3grams — single-command entry point.
+ *
+ *   bun 2e3grams           # start bot + webapp, open browser
+ *   bun 2e3grams --no-browser  # start both, skip the browser
+ *
+ * Runs from the repo root.
+ */
+
+import { main } from "./scripts/start.ts";
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

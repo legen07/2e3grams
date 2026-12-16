@@ -300,7 +300,7 @@ export default function Page() {
         </div>
       </aside>
 
-      {/* floating nav button (left) — visible on <=tablet */}
+      {/* floating nav button (left) — visible on tablet-or-less */}
       {isTabletOrLess && (
         <button className="float-btn float-nav visible" onClick={() => setNavOpen(true)} aria-label="Open navigation">
           ≡

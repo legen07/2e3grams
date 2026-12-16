@@ -988,14 +988,17 @@ select.sel {
   color: var(--green);
 }
 
-/* ── responsive: tablet and below ──────────────────────────────────────────── */
-@media (max-width: 900px) {
+/* ── responsive: tablet — panes collapse to drawers, reachable via floating buttons ── */
+@media (max-width: 900px) and (min-width: 601px) {
   .cols {
     grid-template-columns: 1fr;
   }
-  .nav,
+  /* left pane hidden from grid; reachable via floating button / drawer */
+  .cols > .nav {
+    display: none;
+  }
   .wires.inline {
-    display: none; /* hidden from grid; reachable via floating buttons / drawers */
+    display: none;
   }
   .mid {
     border-left: none;
@@ -1007,7 +1010,7 @@ select.sel {
     display: flex;
   }
 
-  /* On tablet, wires drawer takes over center + right pane → full width */
+  /* wires drawer takes over full width on tablet */
   .overlay-pane.wires-pane {
     width: 100vw;
     left: 0;
@@ -1015,7 +1018,7 @@ select.sel {
     border-left: none;
     border-right: none;
   }
-  /* On tablet, nav drawer shares screen with center → side drawer width */
+  /* nav drawer sits as a side pane on tablet */
   .overlay-pane.nav-pane {
     width: var(--nav-width);
     left: 0;

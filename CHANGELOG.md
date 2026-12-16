@@ -1,45 +1,58 @@
 # Changelog
 
+## [0.6.9] - 2026-12-16
+
+### Changed
+
+- Now "bun 2e3grams" can start the program. I will also open the webapp unless --no-browser flag is called.
 ## [0.6.8] - 2026-12-16
 
 ### Fixed
 
 - Fixed the available groups modal. I was displaced before.
+
 ## [0.6.7] - 2026-12-15
 
 ### Fixed
 
 - placed the "INFO" text under the time in the logs.
+
 ## [0.6.6] - 2026-12-15
 
 ### Fixed
 
 - Made the webpage a full screen page. So that the header and the footer is seen from every where.
+
 ## [0.6.5] - 2026-12-14
 
 ### Changed
 
 - build and start with one command.
+
 ## [0.6.4] - 2026-12-14
 
 ### Fixed
 
 - "copied" when id is clicked now shows under and not beside.
+
 ## [0.6.3] - 2026-12-14
 
 ### Fixed
 
-- The List available groups modal now only  show groups. The scroll is working and clicking on the Id copies it.
+- The List available groups modal now only show groups. The scroll is working and clicking on the Id copies it.
+
 ## [0.6.2] - 2026-12-14
 
 ### Changed
 
 - Removed the precommit formatting shit.
+
 ## [0.6.1] - 2026-12-14
 
 ### Fixed
 
 - Wired teleproto and the logs
+
 ## [0.6.0] - 2026-12-14
 
 ### Added
