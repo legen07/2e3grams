@@ -7,8 +7,42 @@ import { Guardrail } from "./engine/guardrail.ts";
 import { loadAppConfig } from "./config.ts";
 import { log, setLogLevel } from "./logger.ts";
 import type { Runtime } from "./runtime.ts";
+import { writeFileSync, existsSync, unlinkSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const PID_FILE = join(process.cwd(), ".bot.pid");
+
+function writePidFile(): void {
+  try {
+    writeFileSync(PID_FILE, String(process.pid));
+  } catch {
+    // best effort — the restart button can't work without it, but the bot still runs
+  }
+}
+
+function removePidFile(): void {
+  try {
+    const existing = readPidFile();
+    if (existing !== null && existing === process.pid) {
+      unlinkSync(PID_FILE);
+    }
+  } catch {}
+}
+
+export function readPidFile(): number | null {
+  try {
+    const text = readFileSync(PID_FILE, "utf8").trim();
+    if (!text) return null;
+    const pid = Number(text);
+    return Number.isFinite(pid) ? pid : null;
+  } catch {
+    return null;
+  }
+}
 
 async function main(): Promise<void> {
+  writePidFile();
+
   const config = loadAppConfig();
   setLogLevel(config.LOG_LEVEL);
 
@@ -49,9 +83,11 @@ async function main(): Promise<void> {
 
   await client.disconnect();
   log.info("disconnected — bye");
+  removePidFile();
 }
 
 main().catch((err) => {
   console.error(err);
+  removePidFile();
   process.exit(1);
 });

@@ -1,0 +1,57 @@
+import { NextResponse } from "next/server";
+import { spawn } from "node:child_process";
+import { existsSync, readFileSync, unlinkSync } from "node:fs";
+import { join, resolve } from "node:path";
+
+export const dynamic = "force-dynamic";
+
+/** The bot lives one directory up from this package — same convention as lib/envfile.ts. */
+const ROOT = resolve(process.cwd(), "..");
+const PID_FILE = join(ROOT, ".bot.pid");
+
+function readPidFile(): number | null {
+  try {
+    if (!existsSync(PID_FILE)) return null;
+    const text = readFileSync(PID_FILE, "utf8").trim();
+    if (!text) return null;
+    const pid = Number(text);
+    return Number.isFinite(pid) ? pid : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function POST() {
+  const pid = readPidFile();
+  if (pid === null) {
+    return NextResponse.json(
+      { error: "bot pid file not found — start the bot first" },
+      { status: 404 },
+    );
+  }
+
+  // Tell the running bot to shut down (SIGTERM, handled gracefully in src/index.ts).
+  try {
+    process.kill(pid);
+  } catch {
+    // process may already be gone — that's fine, we still spawn a fresh one.
+  }
+
+  // Give the old process a moment to exit and clear its pid file.
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+
+  // Clear any stale pid file left behind.
+  try {
+    if (existsSync(PID_FILE)) unlinkSync(PID_FILE);
+  } catch {}
+
+  // Spawn a new bot process, detached so it outlives this request / panel.
+  spawn("bun", ["src/index.ts"], {
+    cwd: ROOT,
+    stdio: ["ignore", "inherit", "inherit"],
+    detached: true,
+    env: { ...process.env },
+  }).unref();
+
+  return NextResponse.json({ ok: true, restarted: pid });
+}

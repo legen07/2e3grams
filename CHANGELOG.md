@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.10] - 2026-12-16
+
+### Changed
+
+- Added a restart button to restart the program at will.
 ## [0.6.9] - 2026-12-16
 
 ### Changed

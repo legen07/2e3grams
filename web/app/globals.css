@@ -281,6 +281,50 @@ select {
   color: var(--ink2);
 }
 
+/* restart button at the bottom of the left pane — editorial brutalist language */
+.nav .restart-btn {
+  margin-top: 20px;
+  padding: 8px 14px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 0;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+}
+.nav .restart-btn:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+.nav .restart-btn:active {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+.nav .restart-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+  background: var(--paper);
+  color: var(--ink2);
+  border-color: var(--hair);
+}
+
+/* icon beside the label inside the restart button */
+.nav .restart-btn .restart-icon {
+  font-size: 14px;
+  line-height: 1;
+}
+
 /* ── mid content ───────────────────────────────────────────────────────────── */
 .sec-k {
   font-family: var(--display);

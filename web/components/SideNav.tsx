@@ -21,6 +21,8 @@ interface Props {
   products: number;
   active: TabId;
   onSelect: (tab: TabId) => void;
+  onRestart?: () => void;
+  restarting?: boolean;
 }
 
 interface Row {
@@ -29,7 +31,15 @@ interface Row {
   count?: number;
 }
 
-export function SideNav({ categories, groups, products, active, onSelect }: Props) {
+export function SideNav({
+  categories,
+  groups,
+  products,
+  active,
+  onSelect,
+  onRestart,
+  restarting,
+}: Props) {
   const byGroup = (group: string): Row[] =>
     categories
       .filter((c) => c.group === group)
@@ -78,6 +88,16 @@ export function SideNav({ categories, groups, products, active, onSelect }: Prop
         boots with, so a bad value dies here, not at startup. Runtime rows hit SQLite and take
         effect on the next message, no restart.
       </div>
+      {onRestart && (
+        <button
+          className="restart-btn"
+          disabled={restarting}
+          onClick={onRestart}
+          title="Restart the bot"
+        >
+          ↻
+        </button>
+      )}
     </nav>
   );
 }

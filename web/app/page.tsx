@@ -45,6 +45,7 @@ export default function Page() {
   const [research, setResearch] = useState<ResearchStat[]>([]);
   const [tab, setTab] = useState<TabId>("rate");
   const [restartKeys, setRestartKeys] = useState<string[]>([]);
+  const [restarting, setRestarting] = useState(false);
   const [telegramGroupsOpen, setTelegramGroupsOpen] = useState(false);
 
   /* drawer state */
@@ -59,6 +60,19 @@ export default function Page() {
     setCategories(data.categories);
     setVersion(data.version);
   }, []);
+
+  const handleRestart = useCallback(async () => {
+    setRestarting(true);
+    try {
+      await api<{ ok: boolean; restarted: number }>("/api/restart", { method: "POST" });
+      await new Promise((r) => setTimeout(r, 2000));
+      await loadSettings();
+    } catch {
+      // The old process may already be gone; the new one comes up on its own.
+    } finally {
+      setRestarting(false);
+    }
+  }, [loadSettings]);
 
   const loadLogs = useCallback(async () => {
     try {
@@ -197,6 +211,15 @@ export default function Page() {
                   the bot boots with, so a bad value dies here, not at startup. Runtime rows hit
                   SQLite and take effect on the next message, no restart.
                 </div>
+                <button
+                  className="restart-btn"
+                  disabled={restarting}
+                  onClick={handleRestart}
+                  title="Restart the bot"
+                >
+                  <span className="restart-icon">↻</span>
+                  <span className="restart-label">Restart bot</span>
+                </button>
               </>
             )}
           </nav>
@@ -274,6 +297,8 @@ export default function Page() {
               setTab(t);
               if (isTabletOrLess) setNavOpen(false);
             }}
+            onRestart={handleRestart}
+            restarting={restarting}
           />
         </div>
       </aside>
