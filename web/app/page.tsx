@@ -217,8 +217,7 @@ export default function Page() {
                   onClick={handleRestart}
                   title="Restart the bot"
                 >
-                  <span className="restart-icon">↻</span>
-                  <span className="restart-label">Restart bot</span>
+                  ↻ Restart bot
                 </button>
               </>
             )}

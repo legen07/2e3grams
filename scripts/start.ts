@@ -44,6 +44,22 @@ function spawnBun(script: string[], cwd: string, label: string) {
   return child;
 }
 
+async function runBun(script: string[], cwd: string, label: string): Promise<void> {
+  log(`${label}: running bun ${script.join(" ")}`);
+  const child = spawn("bun", script, {
+    cwd,
+    stdio: ["ignore", "inherit", "inherit"],
+    env: { ...process.env },
+  });
+  await new Promise<void>((resolve, reject) => {
+    child.on("exit", (code) => {
+      if (code === 0) resolve();
+      else reject(new Error(`${label} exited with code ${code}`));
+    });
+    child.on("error", reject);
+  });
+}
+
 async function portReady(port: number, timeoutMs = 120_000): Promise<boolean> {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
@@ -114,10 +130,11 @@ export async function main(): Promise<void> {
   bot = spawnBun(["src/index.ts"], ROOT, "bot");
   log("bot service starting (src/index.ts)");
 
-  // Start the Next.js control panel. The `web:dev` script lives in the root
-  // package.json and does `cd web` itself, so run it from the repo root.
-  web = spawnBun(["run", "web:dev"], ROOT, "web panel");
-  log("web panel starting (web:dev on :3000)");
+  // Build the Next.js control panel for production and serve it with
+  // `next start` (production server) — not `next dev` (hot reload dev mode).
+  await runBun(["run", "web:build"], ROOT, "web build");
+  web = spawnBun(["run", "web:start"], ROOT, "web panel");
+  log("web panel serving (web:start on :3000)");
 
   // Handle signals so both children die with us.
   const once = (signal: NodeJS.Signals) => {

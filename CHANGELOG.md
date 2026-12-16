@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.11] - 2026-12-16
+
+### Fixed
+
+- Text in the restart button wasn't showing on mobile phone screen
 ## [0.6.10] - 2026-12-16
 
 ### Changed

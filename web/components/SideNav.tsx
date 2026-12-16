@@ -95,7 +95,7 @@ export function SideNav({
           onClick={onRestart}
           title="Restart the bot"
         >
-          ↻
+          ↻ Restart bot
         </button>
       )}
     </nav>
