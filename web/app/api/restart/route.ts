@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { existsSync, readFileSync, unlinkSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { requireSession } from "../../../lib/auth.ts";
+import { audit, clientIp } from "../../../lib/audit.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -56,6 +57,8 @@ export async function POST(req: NextRequest) {
     detached: true,
     env: { ...process.env },
   }).unref();
+
+  audit("restart", { oldPid: pid }, clientIp(req));
 
   return NextResponse.json({ ok: true, restarted: pid });
 }

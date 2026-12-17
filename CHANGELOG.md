@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.23] - 2026-12-17
+
+### Fixed
+
+- audit log for admin actions + session cookie bug
 ## [0.6.22] - 2026-12-17
 
 ### Fixed

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Groups, db, execute } from "../../../lib/db.ts";
 import { requireSession } from "../../../lib/auth.ts";
+import { audit, clientIp } from "../../../lib/audit.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,7 @@ export async function POST(req: NextRequest) {
       body.title?.trim() || null,
       body.persona?.trim() || null,
     );
+    audit("group_add", { chatId, title: group.title }, clientIp(req));
     return NextResponse.json({ group });
   } catch {
     return NextResponse.json({ error: `already watching ${chatId}` }, { status: 409 });
@@ -42,6 +44,11 @@ export async function PATCH(req: NextRequest) {
       body.chatId,
     );
   }
+  audit(
+    "group_update",
+    { chatId: body.chatId, active: body.active, persona: body.persona ?? undefined },
+    clientIp(req),
+  );
   return NextResponse.json({ ok: true });
 }
 
@@ -50,5 +57,7 @@ export async function DELETE(req: NextRequest) {
   if (unauth) return unauth;
   const chatId = req.nextUrl.searchParams.get("chatId");
   if (!chatId) return NextResponse.json({ error: "chatId required" }, { status: 400 });
-  return NextResponse.json({ removed: Groups.removeGroup(db(), chatId) });
+  const removed = Groups.removeGroup(db(), chatId);
+  if (removed) audit("group_remove", { chatId }, clientIp(req));
+  return NextResponse.json({ removed });
 }

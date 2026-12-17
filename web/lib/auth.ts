@@ -22,7 +22,8 @@ import {
   SESSION_NAME,
   validateSession,
 } from "./session.ts";
-import { requireCsrf } from "./csrf.ts";
+import { requireCsrf, isMutatingMethod } from "./csrf.ts";
+import { audit, clientIp } from "./audit.ts";
 
 /** Configure from .env on each request (picks up live edits). */
 function configureFromEnv(): void {
@@ -37,10 +38,16 @@ export function requireSession(req: NextRequest): NextResponse | null {
 
   // CSRF protection on state-changing requests.
   const csrfErr = requireCsrf(req);
-  if (csrfErr) return csrfErr;
+  if (csrfErr) {
+    if (isMutatingMethod(req.method)) {
+      audit("csrf_denied", { path: req.nextUrl.pathname }, clientIp(req));
+    }
+    return csrfErr;
+  }
 
   const token = req.cookies.get(SESSION_NAME)?.value;
   if (!token || !validateSession(token)) {
+    audit("auth_denied", { path: req.nextUrl.pathname }, clientIp(req));
     return NextResponse.json({ error: "authentication required" }, { status: 401 });
   }
 

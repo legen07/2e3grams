@@ -71,10 +71,10 @@ export function destroySession(token: string): void {
 }
 
 /** Cookie options for the session cookie. */
-export function sessionCookieOptions(path = "/"): string {
+export function sessionCookieOptions(token: string, path = "/"): string {
   const secure = process.env.NODE_ENV === "production";
   const parts = [
-    `${SESSION_NAME}=`,
+    `${SESSION_NAME}=${token}`,
     `Path=${path}`,
     `HttpOnly`,
     `SameSite=Lax`,
