@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.22] - 2026-12-17
+
+### Fixed
+
+- add security headers to all responses
 ## [0.6.21] - 2026-12-17
 
 ### Fixed
