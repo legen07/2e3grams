@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.24] - 2026-12-17
+
+### Fixed
+
+- add visible keyboard focus states to all controls
 ## [0.6.23] - 2026-12-17
 
 ### Fixed

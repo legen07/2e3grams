@@ -426,6 +426,26 @@ th:last-child {
 }
 
 /* ── controls (44px hit targets) ───────────────────────────────────────────── */
+
+/* Keyboard focus: a 2px ink outline + offset so the focus ring is visible on
+   every interactive element without relying on the browser default. Matches
+   the hover treatment (ink fill on dark buttons, ink border on light ones)
+   so mouse and keyboard users see the same affordance. */
+button:focus-visible,
+select:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* The restart + dark buttons invert on hover; keep the focus ring readable
+   against the inverted background. */
+.btn:focus-visible,
+.nav .restart-btn:focus-visible {
+  outline-color: var(--paper);
+}
+
 .ctl {
   display: flex;
   align-items: center;
