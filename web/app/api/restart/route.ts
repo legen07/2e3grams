@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 
 export const dynamic = "force-dynamic";
 
-/** The bot lives one directory up from this package — same convention as lib/envfile.ts. */
+/** The bot panel lives one directory up from this package — same convention as lib/envfile.ts. */
 const ROOT = resolve(process.cwd(), "..");
 const PID_FILE = join(ROOT, ".bot.pid");
 
@@ -30,7 +30,7 @@ export async function POST() {
     );
   }
 
-  // Tell the running bot to shut down (SIGTERM, handled gracefully in src/index.ts).
+  // Tell the running bot process to shut down (SIGTERM, handled gracefully in src/index.ts).
   try {
     process.kill(pid);
   } catch {
@@ -45,8 +45,9 @@ export async function POST() {
     if (existsSync(PID_FILE)) unlinkSync(PID_FILE);
   } catch {}
 
-  // Spawn a new bot process, detached so it outlives this request / panel.
-  spawn("bun", ["src/index.ts"], {
+  // Rerun the single-command entry point without opening the browser (we're already
+  // inside the browser), detached so it outlives this panel request.
+  spawn("bun", ["2e3grams", "--no-browser"], {
     cwd: ROOT,
     stdio: ["ignore", "inherit", "inherit"],
     detached: true,

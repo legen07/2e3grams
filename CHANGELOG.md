@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.12] - 2026-12-17
+
+### Changed
+
+- The restart button to rebuild then rerun server.
 ## [0.6.11] - 2026-12-16
 
 ### Fixed
