@@ -1,90 +1,112 @@
 # Changelog
 
+## [0.6.26] - 2026-12-17
+
+### Fixed
+
+- disable row buttons while their request is in flight
 ## [0.6.25] - 2026-12-17
 
 ### Fixed
 
 - failed requests show what happened and can be retried
+
 ## [0.6.24] - 2026-12-17
 
 ### Fixed
 
 - add visible keyboard focus states to all controls
+
 ## [0.6.23] - 2026-12-17
 
 ### Fixed
 
 - audit log for admin actions + session cookie bug
+
 ## [0.6.22] - 2026-12-17
 
 ### Fixed
 
 - add security headers to all responses
+
 ## [0.6.21] - 2026-12-17
 
 ### Fixed
 
 - add error handling to all fire-and-forget row actions
+
 ## [0.6.20] - 2026-12-17
 
 ### Fixed
 
 - surface errors from buttons and form controls
+
 ## [0.6.19] - 2026-12-17
 
 ### Fixed
 
 - add custom 404 page
+
 ## [0.6.18] - 2026-12-17
 
 ### Changed
 
 - add Terms of Service and Privacy Policy (#59)
+
 ## [0.6.17] - 2026-12-17
 
 ### Changed
 
 - add backup/restore documentation (#45)
+
 ## [0.6.16] - 2026-12-17
 
 ### Changed
 
 - document at-rest encryption recommendations (#24)
+
 ## [0.6.15] - 2026-12-17
 
 ### Fixed
 
 - add CSRF protection to mutating API routes
+
 ## [0.6.14] - 2026-12-17
 
 ### Fixed
 
 - make ADMIN_PASSWORD actually load from .env
+
 ## [0.6.13] - 2026-12-17
 
 ### Fixed
 
 - add session-based authentication to all control panel API routes
+
 ## [0.6.12] - 2026-12-17
 
 ### Changed
 
 - The restart button to rebuild then rerun server.
+
 ## [0.6.11] - 2026-12-16
 
 ### Fixed
 
 - Text in the restart button wasn't showing on mobile phone screen
+
 ## [0.6.10] - 2026-12-16
 
 ### Changed
 
 - Added a restart button to restart the program at will.
+
 ## [0.6.9] - 2026-12-16
 
 ### Changed
 
 - Now "bun 2e3grams" can start the program. I will also open the webapp unless --no-browser flag is called.
+
 ## [0.6.8] - 2026-12-16
 
 ### Fixed

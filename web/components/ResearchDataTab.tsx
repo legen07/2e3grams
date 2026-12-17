@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
 import { api, type ResearchStat } from "../lib/client.ts";
-import { RetryErrors, type FailedAction } from "./RetryErrors.tsx";
+import { useRowActions } from "../lib/useRowActions.ts";
+import { RetryErrors } from "./RetryErrors.tsx";
 
 interface Props {
   stats: ResearchStat[];
@@ -10,28 +10,7 @@ interface Props {
 }
 
 export function ResearchDataTab({ stats, onChanged }: Props) {
-  const [rowError, setRowError] = useState<Record<string, FailedAction>>({});
-
-  /** Runs one row action: clears any prior error for the key, refreshes on
-   *  success, and on failure stores the message plus a retry closure. */
-  const run = (key: string, req: () => Promise<unknown>) => {
-    setRowError((r) => {
-      const next = { ...r };
-      delete next[key];
-      return next;
-    });
-    req()
-      .then(onChanged)
-      .catch((err) => {
-        setRowError((r) => ({
-          ...r,
-          [key]: {
-            message: err instanceof Error ? err.message : String(err),
-            retry: () => run(key, req),
-          },
-        }));
-      });
-  };
+  const { rowError, run, busy } = useRowActions(onChanged);
 
   return (
     <div>
@@ -75,13 +54,12 @@ export function ResearchDataTab({ stats, onChanged }: Props) {
                   <div className="row-actions">
                     <button
                       className="mini danger"
+                      disabled={busy(s.chatId)}
                       onClick={() =>
-                        run(
-                          s.chatId,
-                          () =>
-                            api(`/api/research?chatId=${encodeURIComponent(s.chatId)}`, {
-                              method: "DELETE",
-                            }),
+                        run(s.chatId, () =>
+                          api(`/api/research?chatId=${encodeURIComponent(s.chatId)}`, {
+                            method: "DELETE",
+                          }),
                         )
                       }
                     >

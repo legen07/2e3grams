@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { api, type WatchedGroup } from "../lib/client.ts";
-import { RetryErrors, type FailedAction } from "./RetryErrors.tsx";
+import { useRowActions } from "../lib/useRowActions.ts";
+import { RetryErrors } from "./RetryErrors.tsx";
 
 interface Props {
   groups: WatchedGroup[];
@@ -14,32 +15,13 @@ export function GroupsTab({ groups, onChanged }: Props) {
   const [title, setTitle] = useState("");
   const [persona, setPersona] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [rowError, setRowError] = useState<Record<string, FailedAction>>({});
-
-  /** Runs one row action: clears any prior error for the key, refreshes on
-   *  success, and on failure stores the message plus a retry closure. */
-  const run = (key: string, req: () => Promise<unknown>) => {
-    setRowError((r) => {
-      const next = { ...r };
-      delete next[key];
-      return next;
-    });
-    req()
-      .then(onChanged)
-      .catch((err) => {
-        setRowError((r) => ({
-          ...r,
-          [key]: {
-            message: err instanceof Error ? err.message : String(err),
-            retry: () => run(key, req),
-          },
-        }));
-      });
-  };
+  const [adding, setAdding] = useState(false);
+  const { rowError, run, busy } = useRowActions(onChanged);
 
   const add = async () => {
     setError(null);
     try {
+      setAdding(true);
       await api("/api/groups", {
         method: "POST",
         body: JSON.stringify({ chatId, title, persona }),
@@ -50,6 +32,8 @@ export function GroupsTab({ groups, onChanged }: Props) {
       onChanged();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setAdding(false);
     }
   };
 
@@ -94,8 +78,8 @@ export function GroupsTab({ groups, onChanged }: Props) {
           />
         </div>
         <div className="actions">
-          <button className="btn" disabled={!chatId.trim()} onClick={add}>
-            Add group
+          <button className="btn" disabled={!chatId.trim() || adding} onClick={add}>
+            {adding ? "Adding…" : "Add group"}
           </button>
         </div>
       </div>
@@ -132,14 +116,13 @@ export function GroupsTab({ groups, onChanged }: Props) {
                   <div className="row-actions">
                     <button
                       className={`mini ${g.active ? "on" : ""}`}
+                      disabled={busy(g.chatId)}
                       onClick={() =>
-                        run(
-                          g.chatId,
-                          () =>
-                            api("/api/groups", {
-                              method: "PATCH",
-                              body: JSON.stringify({ chatId: g.chatId, active: !g.active }),
-                            }),
+                        run(g.chatId, () =>
+                          api("/api/groups", {
+                            method: "PATCH",
+                            body: JSON.stringify({ chatId: g.chatId, active: !g.active }),
+                          }),
                         )
                       }
                     >
@@ -147,13 +130,12 @@ export function GroupsTab({ groups, onChanged }: Props) {
                     </button>
                     <button
                       className="mini danger"
+                      disabled={busy(g.chatId)}
                       onClick={() =>
-                        run(
-                          g.chatId,
-                          () =>
-                            api(`/api/groups?chatId=${encodeURIComponent(g.chatId)}`, {
-                              method: "DELETE",
-                            }),
+                        run(g.chatId, () =>
+                          api(`/api/groups?chatId=${encodeURIComponent(g.chatId)}`, {
+                            method: "DELETE",
+                          }),
                         )
                       }
                     >
