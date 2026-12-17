@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.14] - 2026-12-17
+
+### Fixed
+
+- make ADMIN_PASSWORD actually load from .env
 ## [0.6.13] - 2026-12-17
 
 ### Fixed

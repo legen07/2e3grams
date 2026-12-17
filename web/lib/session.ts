@@ -8,6 +8,10 @@
  * This is intentionally simple: no database, no external auth provider, no
  * JWT dependencies. The operator sets ADMIN_PASSWORD in .env and logs in once
  * per browser session.
+ *
+ * This module is a pure session store — it does not read .env itself (the
+ * middleware runs in the Edge Runtime where node:fs is unavailable).
+ * Configuration happens in auth.ts (Node.js API routes) and the login route.
  */
 
 const SESSION_NAME = "2e3grams_session";
@@ -24,7 +28,7 @@ const sessions = new Map<string, Session>();
 /** Configured admin password (raw, in memory only). Null when not configured. */
 let configuredPassword: string | null = null;
 
-/** Configure the admin password from the ADMIN_PASSWORD env var. */
+/** Configure the admin password. Called by auth.ts and the login route. */
 export function configureAdminPassword(password: string | undefined): void {
   configuredPassword = password ?? null;
 }

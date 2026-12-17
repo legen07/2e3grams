@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { configureAdminPassword, createSession, verifyAdminPassword, sessionCookieOptions } from "../../../lib/session.ts";
+import { readEnvFile } from "../../../lib/envfile.ts";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
-  configureAdminPassword(process.env.ADMIN_PASSWORD);
+  configureAdminPassword(readEnvFile().ADMIN_PASSWORD);
 
   const body = (await req.json().catch(() => ({}))) as { password?: string };
   if (!body.password) {

@@ -14,6 +14,7 @@ export function middleware(request: NextRequest) {
   if (PUBLIC_PATHS.includes(pathname)) return NextResponse.next();
 
   // All other pages and API routes require a valid session cookie.
+  // Login route (Node runtime) handles dev mode (no ADMIN_PASSWORD → accept any).
   const token = request.cookies.get(SESSION_NAME)?.value;
   if (!token) {
     const loginUrl = request.nextUrl.clone();
