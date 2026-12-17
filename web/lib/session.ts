@@ -87,13 +87,7 @@ export function sessionCookieOptions(token: string, path = "/"): string {
 /** Clear the session cookie. */
 export function clearSessionCookie(path = "/"): string {
   const secure = process.env.NODE_ENV === "production";
-  const parts = [
-    `${SESSION_NAME}=`,
-    `Path=${path}`,
-    `HttpOnly`,
-    `SameSite=Lax`,
-    `Max-Age=0`,
-  ];
+  const parts = [`${SESSION_NAME}=`, `Path=${path}`, `HttpOnly`, `SameSite=Lax`, `Max-Age=0`];
   if (secure) parts.push("Secure");
   return parts.join("; ");
 }

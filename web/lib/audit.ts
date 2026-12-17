@@ -47,11 +47,7 @@ function auditPath(): string {
  * Appends one audit line: `{ts, event, ip, detail}`. Never throws — an audit
  * write must not break the request it is recording.
  */
-export function audit(
-  event: AuditEvent,
-  detail: Record<string, unknown> = {},
-  ip?: string,
-): void {
+export function audit(event: AuditEvent, detail: Record<string, unknown> = {}, ip?: string): void {
   try {
     const path = auditPath();
     mkdirSync(dirname(path), { recursive: true });

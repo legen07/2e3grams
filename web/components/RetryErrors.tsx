@@ -13,11 +13,7 @@ export interface FailedAction {
  * The Retry button re-runs the stored closure (built by `run` in the tab),
  * which clears the error first and re-fetches on success.
  */
-export function RetryErrors({
-  errors,
-}: {
-  errors: Record<string, FailedAction>;
-}) {
+export function RetryErrors({ errors }: { errors: Record<string, FailedAction> }) {
   return Object.entries(errors).map(([key, fail]) => (
     <div key={key} className="err-row">
       <span className="msg">

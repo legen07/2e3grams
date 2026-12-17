@@ -8,9 +8,10 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const from = typeof window !== "undefined"
-    ? new URLSearchParams(window.location.search).get("from") ?? "/"
-    : "/";
+  const from =
+    typeof window !== "undefined"
+      ? (new URLSearchParams(window.location.search).get("from") ?? "/")
+      : "/";
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -23,9 +24,7 @@ export default function LoginPage() {
       });
       window.location.href = from;
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Login failed. Try again.",
-      );
+      setError(err instanceof Error ? err.message : "Login failed. Try again.");
     } finally {
       setLoading(false);
     }
@@ -35,7 +34,9 @@ export default function LoginPage() {
     <div className="login-page">
       <div className="login-card">
         <div className="login-header">
-          <h1>2e3<em>grams</em></h1>
+          <h1>
+            2e3<em>grams</em>
+          </h1>
           <p className="login-subtitle">Control panel — sign in</p>
         </div>
         <form onSubmit={submit} className="login-form">
@@ -57,13 +58,11 @@ export default function LoginPage() {
             </button>
           </div>
         </form>
-        {error === null && password.length > 0 && (
-          <div className="err">✖ Invalid password.</div>
-        )}
+        {error === null && password.length > 0 && <div className="err">✖ Invalid password.</div>}
       </div>
       <p className="login-note">
-        Set <code>ADMIN_PASSWORD</code> in <code>.env</code> to enable access
-        control. Without it, the panel is open to anyone on this machine.
+        Set <code>ADMIN_PASSWORD</code> in <code>.env</code> to enable access control. Without it,
+        the panel is open to anyone on this machine.
       </p>
     </div>
   );

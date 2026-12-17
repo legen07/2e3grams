@@ -37,7 +37,7 @@ export function csrfCookieOptions(token: string, path = "/"): string {
     `${CSRF_COOKIE}=${token}`,
     `Path=${path}`,
     `SameSite=Lax`,
-    `Max-Age=${Math.floor(60 * 60 * 1000 / 1000)}`,
+    `Max-Age=${Math.floor((60 * 60 * 1000) / 1000)}`,
   ];
   if (secure) parts.push("Secure");
   return parts.join("; ");
@@ -46,12 +46,7 @@ export function csrfCookieOptions(token: string, path = "/"): string {
 /** Clear the CSRF token cookie. */
 export function clearCsrfCookie(path = "/"): string {
   const secure = process.env.NODE_ENV === "production";
-  const parts = [
-    `${CSRF_COOKIE}=`,
-    `Path=${path}`,
-    `SameSite=Lax`,
-    `Max-Age=0`,
-  ];
+  const parts = [`${CSRF_COOKIE}=`, `Path=${path}`, `SameSite=Lax`, `Max-Age=0`];
   if (secure) parts.push("Secure");
   return parts.join("; ");
 }

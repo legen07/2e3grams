@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.29] - 2026-12-17
+
+### Changed
+
+- apply bun fmt across touched files
 ## [0.6.28] - 2026-12-17
 
 ### Fixed

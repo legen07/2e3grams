@@ -72,9 +72,7 @@ export default function Page() {
       await new Promise((r) => setTimeout(r, 2000));
       await loadSettings();
     } catch (err) {
-      setRestartError(
-        err instanceof Error ? err.message : "Restart failed — check the logs.",
-      );
+      setRestartError(err instanceof Error ? err.message : "Restart failed — check the logs.");
     } finally {
       setRestarting(false);
     }

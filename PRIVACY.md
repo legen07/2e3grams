@@ -68,12 +68,12 @@ When the optional web-research loop runs, it may store:
 
 Everything is stored locally on your machine:
 
-| Data | Location | Format |
-|------|----------|--------|
-| `.env` (credentials) | repo root | plaintext |
-| SQLite database | `data/2e3grams.sqlite` | plaintext |
-| Telegram session | `tg-session/` | plaintext |
-| Log file | `data/logs/2e3grams.log` (optional) | plaintext |
+| Data                 | Location                            | Format    |
+| -------------------- | ----------------------------------- | --------- |
+| `.env` (credentials) | repo root                           | plaintext |
+| SQLite database      | `data/2e3grams.sqlite`              | plaintext |
+| Telegram session     | `tg-session/`                       | plaintext |
+| Log file             | `data/logs/2e3grams.log` (optional) | plaintext |
 
 Directories `data/` and `tg-session/` are restricted to owner-only
 (`chmod 700`). There is no cloud sync, no remote database, and no third-party
