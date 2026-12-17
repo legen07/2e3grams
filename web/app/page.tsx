@@ -44,6 +44,7 @@ export default function Page() {
   const [products, setProducts] = useState<Product[]>([]);
   const [research, setResearch] = useState<ResearchStat[]>([]);
   const [tab, setTab] = useState<TabId>("rate");
+  const [restartError, setRestartError] = useState<string | null>(null);
   const [restartKeys, setRestartKeys] = useState<string[]>([]);
   const [restarting, setRestarting] = useState(false);
   const [telegramGroupsOpen, setTelegramGroupsOpen] = useState(false);
@@ -63,12 +64,17 @@ export default function Page() {
 
   const handleRestart = useCallback(async () => {
     setRestarting(true);
+    setRestartError(null);
     try {
-      await api<{ ok: boolean; restarted: number }>("/api/restart", { method: "POST" });
+      await api<{ ok: boolean; restarted: number }>("/api/restart", {
+        method: "POST",
+      });
       await new Promise((r) => setTimeout(r, 2000));
       await loadSettings();
-    } catch {
-      // The old process may already be gone; the new one comes up on its own.
+    } catch (err) {
+      setRestartError(
+        err instanceof Error ? err.message : "Restart failed — check the logs.",
+      );
     } finally {
       setRestarting(false);
     }
@@ -219,6 +225,7 @@ export default function Page() {
                 >
                   ↻ Restart bot
                 </button>
+                {restartError && <div className="err">✖ {restartError}</div>}
               </>
             )}
           </nav>

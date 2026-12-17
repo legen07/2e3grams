@@ -141,25 +141,33 @@ export function GroupsTab({ groups, onChanged }: Props) {
 
 function PersonaCell({ group, onChanged }: { group: WatchedGroup; onChanged: () => void }) {
   const [draft, setDraft] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const value = draft ?? group.persona ?? "";
   return (
-    <input
-      className="txt"
-      placeholder="no focus hint"
-      value={value}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={() => {
-        if (draft !== null && draft !== (group.persona ?? "")) {
-          api("/api/groups", {
-            method: "PATCH",
-            body: JSON.stringify({ chatId: group.chatId, persona: draft || null }),
-          }).then(onChanged);
-        }
-        setDraft(null);
-      }}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-      }}
-    />
+    <div style={{ position: "relative" }}>
+      <input
+        className="txt"
+        placeholder="no focus hint"
+        value={value}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => {
+          if (draft !== null && draft !== (group.persona ?? "")) {
+            api("/api/groups", {
+              method: "PATCH",
+              body: JSON.stringify({ chatId: group.chatId, persona: draft || null }),
+            })
+              .then(onChanged)
+              .catch((err) => {
+                setError(err instanceof Error ? err.message : String(err));
+              });
+          }
+          setDraft(null);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+        }}
+      />
+      {error && <div className="err">✖ {error}</div>}
+    </div>
   );
 }

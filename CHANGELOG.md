@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.20] - 2026-12-17
+
+### Fixed
+
+- surface errors from buttons and form controls
 ## [0.6.19] - 2026-12-17
 
 ### Fixed
