@@ -208,3 +208,24 @@ and is not currently implemented. The operator must back up any encryption key
 separately — losing it means losing access to the database and session.
 
 Never commit `.env`, `data/`, or `tg-session/` — all are gitignored.
+
+## Backup and restore
+
+There is no automatic backup. To back up:
+
+1. Stop the bot (`Ctrl+C`).
+2. Copy `data/2e3grams.sqlite` and the entire `tg-session/` directory to a
+   separate backup location (e.g. an external drive or another host).
+3. Restart the bot.
+
+To test a restore **without touching production**:
+
+1. Copy `data/2e3grams.sqlite` and `tg-session/` to a separate directory
+   (never over the live files).
+2. Point `DB_PATH` and `SESSION_DIR` in `.env` at the copies.
+3. Run `bun run smoke` to verify the database opens and Telegram session is valid.
+4. Once confirmed, keep the test copies separate — never restore over the live
+   database while the bot is running.
+
+The panel also edits SQLite directly, so back up before making bulk changes
+to watched groups, products, or research notes.

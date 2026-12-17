@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.17] - 2026-12-17
+
+### Changed
+
+- add backup/restore documentation (#45)
 ## [0.6.16] - 2026-12-17
 
 ### Changed
