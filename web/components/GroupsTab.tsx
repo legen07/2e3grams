@@ -13,6 +13,7 @@ export function GroupsTab({ groups, onChanged }: Props) {
   const [title, setTitle] = useState("");
   const [persona, setPersona] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [rowError, setRowError] = useState<Record<string, string>>({});
 
   const add = async () => {
     setError(null);
@@ -113,7 +114,22 @@ export function GroupsTab({ groups, onChanged }: Props) {
                         api("/api/groups", {
                           method: "PATCH",
                           body: JSON.stringify({ chatId: g.chatId, active: !g.active }),
-                        }).then(onChanged)
+                        })
+                          .then(onChanged)
+                          .catch((err) => {
+                            setRowError((r) => ({
+                              ...r,
+                              [g.chatId]:
+                                err instanceof Error ? err.message : String(err),
+                            }));
+                            setTimeout(() => {
+                              setRowError((r) => {
+                                const next = { ...r };
+                                delete next[g.chatId];
+                                return next;
+                              });
+                            }, 5000);
+                          })
                       }
                     >
                       {g.active ? "active" : "paused"}
@@ -123,7 +139,22 @@ export function GroupsTab({ groups, onChanged }: Props) {
                       onClick={() =>
                         api(`/api/groups?chatId=${encodeURIComponent(g.chatId)}`, {
                           method: "DELETE",
-                        }).then(onChanged)
+                        })
+                          .then(onChanged)
+                          .catch((err) => {
+                            setRowError((r) => ({
+                              ...r,
+                              [g.chatId]:
+                                err instanceof Error ? err.message : String(err),
+                            }));
+                            setTimeout(() => {
+                              setRowError((r) => {
+                                const next = { ...r };
+                                delete next[g.chatId];
+                                return next;
+                              });
+                            }, 5000);
+                          })
                       }
                     >
                       Remove
@@ -135,6 +166,11 @@ export function GroupsTab({ groups, onChanged }: Props) {
           )}
         </tbody>
       </table>
+      {Object.entries(rowError).map(([chatId, message]) => (
+        <div key={chatId} className="err">
+          ✖ {chatId}: {message}
+        </div>
+      ))}
     </div>
   );
 }

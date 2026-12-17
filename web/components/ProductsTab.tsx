@@ -14,6 +14,7 @@ export function ProductsTab({ products, onChanged }: Props) {
   const [link, setLink] = useState("");
   const [tags, setTags] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [rowError, setRowError] = useState<Record<string, string>>({});
 
   const add = async () => {
     setError(null);
@@ -132,7 +133,22 @@ export function ProductsTab({ products, onChanged }: Props) {
                         api("/api/products", {
                           method: "PATCH",
                           body: JSON.stringify({ name: p.name, active: !p.active }),
-                        }).then(onChanged)
+                        })
+                          .then(onChanged)
+                          .catch((err) => {
+                            setRowError((r) => ({
+                              ...r,
+                              [p.name]:
+                                err instanceof Error ? err.message : String(err),
+                            }));
+                            setTimeout(() => {
+                              setRowError((r) => {
+                                const next = { ...r };
+                                delete next[p.name];
+                                return next;
+                              });
+                            }, 5000);
+                          })
                       }
                     >
                       {p.active ? "active" : "paused"}
@@ -142,7 +158,22 @@ export function ProductsTab({ products, onChanged }: Props) {
                       onClick={() =>
                         api(`/api/products?name=${encodeURIComponent(p.name)}`, {
                           method: "DELETE",
-                        }).then(onChanged)
+                        })
+                          .then(onChanged)
+                          .catch((err) => {
+                            setRowError((r) => ({
+                              ...r,
+                              [p.name]:
+                                err instanceof Error ? err.message : String(err),
+                            }));
+                            setTimeout(() => {
+                              setRowError((r) => {
+                                const next = { ...r };
+                                delete next[p.name];
+                                return next;
+                              });
+                            }, 5000);
+                          })
                       }
                     >
                       Remove
@@ -154,6 +185,11 @@ export function ProductsTab({ products, onChanged }: Props) {
           )}
         </tbody>
       </table>
+      {Object.entries(rowError).map(([name, message]) => (
+        <div key={name} className="err">
+          ✖ {name}: {message}
+        </div>
+      ))}
     </div>
   );
 }

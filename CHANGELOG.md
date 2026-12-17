@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.21] - 2026-12-17
+
+### Fixed
+
+- add error handling to all fire-and-forget row actions
 ## [0.6.20] - 2026-12-17
 
 ### Fixed

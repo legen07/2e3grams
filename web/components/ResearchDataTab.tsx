@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { api, type ResearchStat } from "../lib/client.ts";
 
 interface Props {
@@ -8,6 +9,7 @@ interface Props {
 }
 
 export function ResearchDataTab({ stats, onChanged }: Props) {
+  const [rowError, setRowError] = useState<Record<string, string>>({});
   return (
     <div>
       <div className="sec-k">
@@ -53,7 +55,22 @@ export function ResearchDataTab({ stats, onChanged }: Props) {
                       onClick={() =>
                         api(`/api/research?chatId=${encodeURIComponent(s.chatId)}`, {
                           method: "DELETE",
-                        }).then(onChanged)
+                        })
+                          .then(onChanged)
+                          .catch((err) => {
+                            setRowError((r) => ({
+                              ...r,
+                              [s.chatId]:
+                                err instanceof Error ? err.message : String(err),
+                            }));
+                            setTimeout(() => {
+                              setRowError((r) => {
+                                const next = { ...r };
+                                delete next[s.chatId];
+                                return next;
+                              });
+                            }, 5000);
+                          })
                       }
                     >
                       Clear
@@ -65,6 +82,11 @@ export function ResearchDataTab({ stats, onChanged }: Props) {
           )}
         </tbody>
       </table>
+      {Object.entries(rowError).map(([chatId, message]) => (
+        <div key={chatId} className="err">
+          ✖ {chatId}: {message}
+        </div>
+      ))}
     </div>
   );
 }
