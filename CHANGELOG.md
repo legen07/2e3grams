@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.16] - 2026-12-17
+
+### Changed
+
+- document at-rest encryption recommendations (#24)
 ## [0.6.15] - 2026-12-17
 
 ### Fixed

@@ -186,3 +186,25 @@ the person reading them.
 ## Project status
 
 Private project of Joe Legen. Never deployed automatically — releases are manual.
+
+## Security — data at rest
+
+The SQLite database (`data/2e3grams.sqlite`) and Telegram auth session
+(`tg-session/`) contain personal data: phone number, 2FA password, chat IDs,
+message content, and the MTProto auth key. They are stored in plaintext on
+disk and are now owner-only (`chmod 700` on `data/` and `tg-session/`,
+`chmod 600` on their files).
+
+If you need stronger at-rest protection, encrypt at the filesystem level:
+
+- **Linux:** use LUKS/dm-crypt or `fscrypt` on the directory containing the
+  repo, so `data/` and `tg-session/` are encrypted at rest.
+- **macOS:** enable FileVault.
+- **Windows:** enable BitLocker.
+
+Application-layer encryption (e.g. SQLCipher for SQLite, or encrypting `.env`
+values before writing) is a larger change that adds key-management complexity
+and is not currently implemented. The operator must back up any encryption key
+separately — losing it means losing access to the database and session.
+
+Never commit `.env`, `data/`, or `tg-session/` — all are gitignored.
