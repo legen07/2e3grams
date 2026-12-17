@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.19] - 2026-12-17
+
+### Fixed
+
+- add custom 404 page
 ## [0.6.18] - 2026-12-17
 
 ### Changed
