@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.18] - 2026-12-17
+
+### Changed
+
+- add Terms of Service and Privacy Policy (#59)
 ## [0.6.17] - 2026-12-17
 
 ### Changed
