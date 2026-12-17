@@ -1,0 +1,30 @@
+import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+
+import { SESSION_NAME } from "./lib/session.ts";
+
+const PUBLIC_PATHS = ["/login", "/api/login", "/api/logout"];
+
+export function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  if (pathname.startsWith("/_next")) return NextResponse.next();
+
+  // Public paths never require a session.
+  if (PUBLIC_PATHS.includes(pathname)) return NextResponse.next();
+
+  // All other pages and API routes require a valid session cookie.
+  const token = request.cookies.get(SESSION_NAME)?.value;
+  if (!token) {
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = "/login";
+    loginUrl.searchParams.set("from", pathname);
+    return NextResponse.redirect(loginUrl);
+  }
+
+  return NextResponse.next();
+}
+
+export const config = {
+  matcher: ["/((?!_next).*)"],
+};

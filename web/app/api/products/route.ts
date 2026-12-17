@@ -1,13 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Products, db } from "../../../lib/db.ts";
+import { requireSession } from "../../../lib/auth.ts";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const unauth = await requireSession(req);
+  if (unauth) return unauth;
   return NextResponse.json({ products: Products.listProducts(db()) });
 }
 
 export async function POST(req: NextRequest) {
+  const unauth = await requireSession(req);
+  if (unauth) return unauth;
   const body = (await req.json()) as {
     name?: string;
     blurb?: string;
@@ -31,12 +36,16 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  const unauth = await requireSession(req);
+  if (unauth) return unauth;
   const body = (await req.json()) as { name: string; active?: boolean };
   if (body.active !== undefined) Products.setProductActive(db(), body.name, body.active);
   return NextResponse.json({ ok: true });
 }
 
 export async function DELETE(req: NextRequest) {
+  const unauth = await requireSession(req);
+  if (unauth) return unauth;
   const name = req.nextUrl.searchParams.get("name");
   if (!name) return NextResponse.json({ error: "name required" }, { status: 400 });
   return NextResponse.json({ removed: Products.removeProduct(db(), name) });

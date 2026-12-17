@@ -1,7 +1,8 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync, unlinkSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { requireSession } from "../../../lib/auth.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,9 @@ function readPidFile(): number | null {
   }
 }
 
-export async function POST() {
+export async function POST(req: NextRequest) {
+  const unauth = await requireSession(req);
+  if (unauth) return unauth;
   const pid = readPidFile();
   if (pid === null) {
     return NextResponse.json(

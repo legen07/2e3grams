@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.13] - 2026-12-17
+
+### Fixed
+
+- add session-based authentication to all control panel API routes
 ## [0.6.12] - 2026-12-17
 
 ### Changed
