@@ -27,5 +27,7 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next).*)"],
+  // Skip Next internals and public assets (self-hosted fonts) — they carry no
+  // data and must render on the login page too.
+  matcher: ["/((?!_next|fonts).*)"],
 };

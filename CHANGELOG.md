@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.28] - 2026-12-17
+
+### Fixed
+
+- self-host fonts and add client fetch timeout
 ## [0.6.27] - 2026-12-17
 
 ### Fixed

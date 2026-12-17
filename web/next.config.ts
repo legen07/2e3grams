@@ -21,7 +21,7 @@ const securityHeaders = [
   },
   // No cross-origin embedding needed; same-origin scripts/styles only.
   // 'unsafe-inline' on style/script is required by Next.js (hydration data
-  // and React inline styles); the fonts stylesheet comes from Google.
+  // and React inline styles). Fonts are self-hosted under /fonts.
   {
     key: "Content-Security-Policy",
     value: [
@@ -29,10 +29,10 @@ const securityHeaders = [
       "frame-ancestors 'none'",
       "form-action 'self'",
       "img-src 'self' data:",
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+      "style-src 'self' 'unsafe-inline'",
       "script-src 'self' 'unsafe-inline'",
-      "connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com",
-      "font-src https://fonts.gstatic.com",
+      "connect-src 'self'",
+      "font-src 'self'",
       "base-uri 'none'",
     ].join("; "),
   },
