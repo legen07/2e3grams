@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.27] - 2026-12-17
+
+### Fixed
+
+- wrap long unbroken strings instead of overflowing cells
 ## [0.6.26] - 2026-12-17
 
 ### Fixed
