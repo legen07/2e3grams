@@ -94,9 +94,19 @@ export interface ResearchStat {
 export class ApiError extends Error {}
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const isMutating = ["POST", "PUT", "PATCH", "DELETE"].includes(
+    (init?.method ?? "GET").toUpperCase(),
+  );
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (isMutating) {
+    const match = document.cookie.match(
+      /(?:^|; )\s*2e3grams_csrf=([^;]*)/,
+    );
+    if (match) headers["X-CSRF-Token"] = match[1];
+  }
   const res = await fetch(path, {
     ...init,
-    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+    headers: { ...headers, ...(init?.headers ?? {}) },
   });
   const body = (await res.json().catch(() => ({}))) as { error?: string } & T;
   if (!res.ok) throw new ApiError(body.error ?? `request failed: ${res.status}`);

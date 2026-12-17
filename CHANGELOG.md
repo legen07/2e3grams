@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.15] - 2026-12-17
+
+### Fixed
+
+- add CSRF protection to mutating API routes
 ## [0.6.14] - 2026-12-17
 
 ### Fixed

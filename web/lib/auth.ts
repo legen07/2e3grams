@@ -22,16 +22,22 @@ import {
   SESSION_NAME,
   validateSession,
 } from "./session.ts";
+import { requireCsrf } from "./csrf.ts";
 
 /** Configure from .env on each request (picks up live edits). */
 function configureFromEnv(): void {
   configureAdminPassword(readEnvFile().ADMIN_PASSWORD);
 }
 
-/** Call at the top of every API route handler. Returns null when authenticated. */
+/** Call at the top of every API route handler. Returns null when authenticated.
+ * Enforces CSRF on mutating methods (POST/PUT/PATCH/DELETE). */
 export function requireSession(req: NextRequest): NextResponse | null {
   configureFromEnv();
   if (!isAuthConfigured()) return null;
+
+  // CSRF protection on state-changing requests.
+  const csrfErr = requireCsrf(req);
+  if (csrfErr) return csrfErr;
 
   const token = req.cookies.get(SESSION_NAME)?.value;
   if (!token || !validateSession(token)) {
