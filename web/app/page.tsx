@@ -225,7 +225,19 @@ export default function Page() {
                 >
                   ↻ Restart bot
                 </button>
-                {restartError && <div className="err">✖ {restartError}</div>}
+                {restartError && (
+                  <div className="err-row">
+                    <span className="msg">✖ {restartError}</span>
+                    <button
+                      type="button"
+                      className="mini"
+                      onClick={() => void handleRestart()}
+                      disabled={restarting}
+                    >
+                      Retry
+                    </button>
+                  </div>
+                )}
               </>
             )}
           </nav>

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { api, type Product } from "../lib/client.ts";
+import { RetryErrors, type FailedAction } from "./RetryErrors.tsx";
 
 interface Props {
   products: Product[];
@@ -14,7 +15,28 @@ export function ProductsTab({ products, onChanged }: Props) {
   const [link, setLink] = useState("");
   const [tags, setTags] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [rowError, setRowError] = useState<Record<string, string>>({});
+  const [rowError, setRowError] = useState<Record<string, FailedAction>>({});
+
+  /** Runs one row action: clears any prior error for the key, refreshes on
+   *  success, and on failure stores the message plus a retry closure. */
+  const run = (key: string, req: () => Promise<unknown>) => {
+    setRowError((r) => {
+      const next = { ...r };
+      delete next[key];
+      return next;
+    });
+    req()
+      .then(onChanged)
+      .catch((err) => {
+        setRowError((r) => ({
+          ...r,
+          [key]: {
+            message: err instanceof Error ? err.message : String(err),
+            retry: () => run(key, req),
+          },
+        }));
+      });
+  };
 
   const add = async () => {
     setError(null);
@@ -130,25 +152,14 @@ export function ProductsTab({ products, onChanged }: Props) {
                     <button
                       className={`mini ${p.active ? "on" : ""}`}
                       onClick={() =>
-                        api("/api/products", {
-                          method: "PATCH",
-                          body: JSON.stringify({ name: p.name, active: !p.active }),
-                        })
-                          .then(onChanged)
-                          .catch((err) => {
-                            setRowError((r) => ({
-                              ...r,
-                              [p.name]:
-                                err instanceof Error ? err.message : String(err),
-                            }));
-                            setTimeout(() => {
-                              setRowError((r) => {
-                                const next = { ...r };
-                                delete next[p.name];
-                                return next;
-                              });
-                            }, 5000);
-                          })
+                        run(
+                          p.name,
+                          () =>
+                            api("/api/products", {
+                              method: "PATCH",
+                              body: JSON.stringify({ name: p.name, active: !p.active }),
+                            }),
+                        )
                       }
                     >
                       {p.active ? "active" : "paused"}
@@ -156,24 +167,13 @@ export function ProductsTab({ products, onChanged }: Props) {
                     <button
                       className="mini danger"
                       onClick={() =>
-                        api(`/api/products?name=${encodeURIComponent(p.name)}`, {
-                          method: "DELETE",
-                        })
-                          .then(onChanged)
-                          .catch((err) => {
-                            setRowError((r) => ({
-                              ...r,
-                              [p.name]:
-                                err instanceof Error ? err.message : String(err),
-                            }));
-                            setTimeout(() => {
-                              setRowError((r) => {
-                                const next = { ...r };
-                                delete next[p.name];
-                                return next;
-                              });
-                            }, 5000);
-                          })
+                        run(
+                          p.name,
+                          () =>
+                            api(`/api/products?name=${encodeURIComponent(p.name)}`, {
+                              method: "DELETE",
+                            }),
+                        )
                       }
                     >
                       Remove
@@ -185,11 +185,7 @@ export function ProductsTab({ products, onChanged }: Props) {
           )}
         </tbody>
       </table>
-      {Object.entries(rowError).map(([name, message]) => (
-        <div key={name} className="err">
-          ✖ {name}: {message}
-        </div>
-      ))}
+      <RetryErrors errors={rowError} />
     </div>
   );
 }

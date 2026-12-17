@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { api, type ResearchStat } from "../lib/client.ts";
+import { RetryErrors, type FailedAction } from "./RetryErrors.tsx";
 
 interface Props {
   stats: ResearchStat[];
@@ -9,7 +10,29 @@ interface Props {
 }
 
 export function ResearchDataTab({ stats, onChanged }: Props) {
-  const [rowError, setRowError] = useState<Record<string, string>>({});
+  const [rowError, setRowError] = useState<Record<string, FailedAction>>({});
+
+  /** Runs one row action: clears any prior error for the key, refreshes on
+   *  success, and on failure stores the message plus a retry closure. */
+  const run = (key: string, req: () => Promise<unknown>) => {
+    setRowError((r) => {
+      const next = { ...r };
+      delete next[key];
+      return next;
+    });
+    req()
+      .then(onChanged)
+      .catch((err) => {
+        setRowError((r) => ({
+          ...r,
+          [key]: {
+            message: err instanceof Error ? err.message : String(err),
+            retry: () => run(key, req),
+          },
+        }));
+      });
+  };
+
   return (
     <div>
       <div className="sec-k">
@@ -53,24 +76,13 @@ export function ResearchDataTab({ stats, onChanged }: Props) {
                     <button
                       className="mini danger"
                       onClick={() =>
-                        api(`/api/research?chatId=${encodeURIComponent(s.chatId)}`, {
-                          method: "DELETE",
-                        })
-                          .then(onChanged)
-                          .catch((err) => {
-                            setRowError((r) => ({
-                              ...r,
-                              [s.chatId]:
-                                err instanceof Error ? err.message : String(err),
-                            }));
-                            setTimeout(() => {
-                              setRowError((r) => {
-                                const next = { ...r };
-                                delete next[s.chatId];
-                                return next;
-                              });
-                            }, 5000);
-                          })
+                        run(
+                          s.chatId,
+                          () =>
+                            api(`/api/research?chatId=${encodeURIComponent(s.chatId)}`, {
+                              method: "DELETE",
+                            }),
+                        )
                       }
                     >
                       Clear
@@ -82,11 +94,7 @@ export function ResearchDataTab({ stats, onChanged }: Props) {
           )}
         </tbody>
       </table>
-      {Object.entries(rowError).map(([chatId, message]) => (
-        <div key={chatId} className="err">
-          ✖ {chatId}: {message}
-        </div>
-      ))}
+      <RetryErrors errors={rowError} />
     </div>
   );
 }

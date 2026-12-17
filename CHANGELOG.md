@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.25] - 2026-12-17
+
+### Fixed
+
+- failed requests show what happened and can be retried
 ## [0.6.24] - 2026-12-17
 
 ### Fixed
