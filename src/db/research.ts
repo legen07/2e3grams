@@ -99,9 +99,37 @@ export interface ResearchStats {
   latest: number | null;
 }
 
-export function researchStats(db: SqlDb): ResearchStats[] {
+/**
+ * Per-group note counts. Pagination is optional but always bounded: the
+ * caller cannot disable the cap, only shrink it. audit #43.
+ */
+export function researchStats(
+  db: SqlDb,
+  opts: { limit?: number; offset?: number } = {},
+): ResearchStats[] {
+  const limit = clampPositive(opts.limit, 100, 200);
+  const offset = clampNonNegative(opts.offset);
   return all<ResearchStats>(
     db,
-    "SELECT chat_id AS chatId, COUNT(*) AS total, MAX(ts) AS latest FROM research_notes GROUP BY chat_id ORDER BY latest DESC",
+    "SELECT chat_id AS chatId, COUNT(*) AS total, MAX(ts) AS latest FROM research_notes" +
+      " GROUP BY chat_id ORDER BY latest DESC, chat_id ASC LIMIT ? OFFSET ?",
+    limit,
+    offset,
   );
+}
+
+/**
+ * Bounds a page size to a positive integer at or below `max`. Invalid values
+ * (unset, non-finite, zero, negative) fall back to `dflt` — the caller can
+ * shrink the page but never disable the cap. audit #43.
+ */
+function clampPositive(value: number | undefined, dflt: number, max: number): number {
+  if (value === undefined || !Number.isFinite(value) || value < 1) return dflt;
+  return Math.min(Math.floor(value), max);
+}
+
+/** Bounds an offset to a non-negative integer. */
+function clampNonNegative(value: number | undefined): number {
+  if (value === undefined || !Number.isFinite(value) || value < 0) return 0;
+  return Math.floor(value);
 }
