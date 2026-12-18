@@ -1,25 +1,34 @@
 # Changelog
 
+## [0.6.30] - 2026-12-18
+
+### Fixed
+
+- make every pane and table fit at 320px and up
 ## [0.6.29] - 2026-12-17
 
 ### Changed
 
 - apply bun fmt across touched files
+
 ## [0.6.28] - 2026-12-17
 
 ### Fixed
 
 - self-host fonts and add client fetch timeout
+
 ## [0.6.27] - 2026-12-17
 
 ### Fixed
 
 - wrap long unbroken strings instead of overflowing cells
+
 ## [0.6.26] - 2026-12-17
 
 ### Fixed
 
 - disable row buttons while their request is in flight
+
 ## [0.6.25] - 2026-12-17
 
 ### Fixed

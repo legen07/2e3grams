@@ -10,6 +10,9 @@ next-env.d.ts
 .bun/
 .tmp/
 
+# Layout-check output (scripts/cdp-check.ts writes screenshots here)
+.cdp-shots/
+
 # Secrets & runtime state — NEVER commit
 .env
 .env.*
