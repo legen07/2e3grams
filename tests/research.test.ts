@@ -121,6 +121,27 @@ test("researchStats counts per group, most recent first", () => {
   expect(stats[1]?.latest).toBeLessThan(stats[0]?.latest ?? 0);
 });
 
+test("researchStats pagination is optional but always bounded", () => {
+  const db = freshDb();
+  for (let i = 0; i < 5; i++) {
+    saveNotes(db, `-${100 + i}`, focusKey(["x"]), [aNote(`q${i}`, "a", Date.now() - i)]);
+  }
+
+  // Defaults: all rows (under the cap).
+  expect(researchStats(db)).toHaveLength(5);
+  // Page size is honoured…
+  expect(researchStats(db, { limit: 2 })).toHaveLength(2);
+  // …and offset walks the result set.
+  expect(researchStats(db, { limit: 2, offset: 2 })).toHaveLength(2);
+  expect(researchStats(db, { limit: 2, offset: 4 })).toHaveLength(1);
+  // Out-of-range offset returns nothing rather than erroring.
+  expect(researchStats(db, { offset: 99 })).toHaveLength(0);
+  // The cap cannot be disabled, only shrunk: a huge limit is clamped to 200.
+  expect(researchStats(db, { limit: 1e9 })).toHaveLength(5);
+  // Garbage falls back to the defaults, never an unbounded query.
+  expect(researchStats(db, { limit: -3, offset: "nope" as unknown as number })).toHaveLength(5);
+});
+
 test("the loop searches, re-plans and stops at done", async () => {
   const db = freshDb();
   const searched: string[] = [];

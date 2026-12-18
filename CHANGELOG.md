@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.6.33] - 2026-12-18
+
+### Changed
+
+- sync audit document with the completed fixes
+## [0.6.32] - 2026-12-18
+
+### Fixed
+
+- server-enforced pagination on research stats and log tail
 ## [0.6.31] - 2026-12-18
 
 ### Changed
