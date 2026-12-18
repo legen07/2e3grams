@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.31] - 2026-12-18
+
+### Changed
+
+- verify mobile/screen sizes via CDP, record results in audit
 ## [0.6.30] - 2026-12-18
 
 ### Fixed
