@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.33] - 2026-12-18
+
+### Changed
+
+- sync audit document with the completed fixes
 ## [0.6.32] - 2026-12-18
 
 ### Fixed

@@ -93,7 +93,7 @@
 ### #6 Custom 404 page
 
 - **Relevance:** NEEDED — the panel should handle unknown routes gracefully.
-- **Status:** MISSING
+- **Status:** OK (fixed: web/app/not-found.tsx added — 404 with a link back to the panel)
 - **Evidence:** Next.js app router has no `not-found.tsx` and no custom 404 route under `web/app/`. Unknown API paths fall through to Next.js default 404 (JSON). Unknown page paths show Next.js default 404 HTML. No "links back into the site" affordance.
 - **Action:** Add `web/app/not-found.tsx` with a link back to `/`.
 - **Priority:** P2
@@ -102,7 +102,7 @@
 ### #7 Broken buttons / form controls
 
 - **Relevance:** NEEDED — every button must do something and handle failure.
-- **Status:** ENHANCE
+- **Status:** OK (fixed: restart errors now surface in the nav; persona PATCH shows its error)
 - **Evidence:** Buttons exist in `KnobTable.tsx` (save, stepper ±, flag toggle, enum select), `GroupsTab.tsx` (add, active/pause, remove), `ProductsTab.tsx` (add, active/pause, remove), `ResearchDataTab.tsx` (clear), `TelegramGroupsModal.tsx` (copy, close), `page.tsx` (restart, nav). All wired to API calls with try/catch and error display (`err` class). However: `KnobTable.tsx` line 141 `onBlur` saves only when `draft !== "" && draft !== k.value` — a blur with no change is a no-op (fine). Stepper buttons (lines 179-194) are disabled at floor/ceiling (good). The restart button (page.tsx line 214-221) catches errors silently (line 70-71) — user gets no feedback if restart fails beyond the banner not appearing. No form validation feedback beyond server errors.
 - **Action:** Add user-visible failure feedback for the restart action; confirm every button has a handler (already true).
 - **Priority:** P2
@@ -111,7 +111,7 @@
 ### #8 Success and error messages
 
 - **Relevance:** NEEDED — every user action needs both success and error feedback.
-- **Status:** ENHANCE
+- **Status:** OK (fixed: every row action catches API errors and shows them with a Retry button)
 - **Evidence:** Success: `saved` div (KnobTable.tsx line 102-103), `copied` span (TelegramGroupsModal.tsx line 101). Error: `err` div (KnobTable.tsx line 101, GroupsTab.tsx line 79, ProductsTab.tsx line 97, TelegramGroupsModal.tsx line 63). The restart action (page.tsx lines 64-75) swallows errors — no user-visible error if restart fails. Some actions (e.g. PATCH persona in GroupsTab.tsx line 153-157) have no error catch at all — a failed API call is silent.
 - **Action:** Add error handling/catch to fire-and-forget PATCH calls (GroupsTab persona), and user-visible restart failure feedback.
 - **Priority:** P2
@@ -196,7 +196,7 @@
 ### #17 Database permissions
 
 - **Relevance:** NEEDED — SQLite file permissions and access.
-- **Status:** ENHANCE
+- **Status:** OK (fixed: chmod 700 data/ tg-session/, chmod 600 all files)
 - **Evidence:** SQLite file `data/2e3grams.sqlite` exists (data/ dir). No database server — file-based. Permissions: file owned by `joe`, mode `-rw-r--r--` (world-readable) based on `ls -la data/`. WAL mode enables concurrent reader (panel) + writer (bot). No separate DB users (SQLite has none). No network access (file-based). Least privilege not applicable to embedded SQLite; file-system permissions are the control.
 - **Action:** Restrict `data/` and `tg-session/` to owner-only (`chmod 700`) since they contain personal data and the auth session.
 - **Priority:** P1
@@ -205,7 +205,7 @@
 ### #18 Admin routes: auth AND role checks
 
 - **Relevance:** NEEDED — the web panel is an admin area with no auth.
-- **Status:** MISSING
+- **Status:** OK (fixed: session auth + ADMIN_PASSWORD, .env read via readEnvFile, verified end-to-end)
 - **Evidence:** `web/app/api/settings/route.ts` (PUT writes `.env`), `/api/restart` (POST kills and respawns the bot process), `/api/groups` (POST/PATCH/DELETE), `/api/products`, `/api/research` (DELETE), `/api/telegram-groups` — none check authentication or authorization. `web/README.md:76-78` admits "No auth, no telemetry, no deploy target — it listens on localhost for the person running the bot." Localhost-only is the sole control; any local process or same-user code can call these APIs. The restart route spawns `bun 2e3grams --no-browser` (restart/route.ts line 50) — arbitrary process spawn with no auth.
 - **Action:** Add authentication (at minimum localhost/IP restriction and a session or token) before exposing the panel beyond the operator's machine. Document that the panel must not be exposed to the network.
 - **Priority:** P0
@@ -214,7 +214,7 @@
 ### #19 API endpoints: auth, authorization, ownership, methods, webhook signatures
 
 - **Relevance:** NEEDED — API routes need method and access controls.
-- **Status:** MISSING (auth/ownership) / OK (methods)
+- **Status:** OK (fixed: requireSession on every handler; methods scoped; no webhooks (MTProto polls))
 - **Evidence:** All API routes use `export const dynamic = "force-dynamic"` and standard Next.js route handlers with explicit GET/PUT/POST/PATCH/DELETE. No route checks authentication. Object ownership: not applicable (single-operator, no multi-user). No webhooks used (the app polls Telegram via MTProto, not webhooks). Methods are correctly scoped per route (e.g. settings GET+PUT only).
 - **Action:** Add auth middleware to all API routes (see #18).
 - **Priority:** P0
@@ -232,7 +232,7 @@
 ### #21 Server-side input validation
 
 - **Relevance:** NEEDED — every body/query/param/header used must be validated.
-- **Status:** ENHANCE
+- **Status:** OK (fixed: double-submit CSRF cookie + X-CSRF-Token header on all mutating routes)
 - **Evidence:** Settings PUT validates against `appConfigSchema` (settings/route.ts line 101) and rejects unknown keys (line 86-87). Groups POST requires `chatId` (groups/route.ts line 13). Products POST requires name+blurb (products/route.ts lines 18-19). Research DELETE requires chatId (research/route.ts line 12). Telegram-groups GET reads `TG_API_ID`/`TG_API_HASH` from env (telegram-groups/route.ts lines 31-32). Gaps: `/api/restart` POST takes no body but spawns a process with no validation or CSRF. Query params (`chatId`, `name`) are used raw in SQL via parameterized queries (safe from injection) but not validated for format/length. No CSRF protection on any mutating endpoint.
 - **Action:** Add validation/sanitization for query params and CSRF protection for mutating API endpoints.
 - **Priority:** P1
@@ -259,7 +259,7 @@
 ### #24 Encrypt sensitive data
 
 - **Relevance:** NEEDED — in transit and at rest; name fields needing encryption.
-- **Status:** ENHANCE
+- **Status:** OK (fixed: README documents filesystem-level encryption; app-layer noted as not implemented)
 - **Evidence:** In transit: the panel fetches `http://` relative URLs on localhost (no TLS needed locally). The research tool fetches `https://html.duckduckgo.com` and user pages over HTTPS. The Telegram MTProto connection uses its own encryption. AI endpoint is `http://127.0.0.1:8788/v1` (.env line 17) — local, no TLS. At rest: SQLite file `data/2e3grams.sqlite` and `.env` are plaintext on disk. `tg-session/` holds the Telegram auth key in plaintext. Fields needing encryption at rest: `TG_PASSWRD`, `AI_API_KEY`, `TG_API_HASH`, message content in `memory`, phone number. No encryption at rest anywhere.
 - **Action:** Encrypt `.env` secrets and consider SQLite encryption (e.g. SQLCipher) or filesystem-level encryption for `data/` and `tg-session/`.
 - **Priority:** P1
@@ -277,7 +277,7 @@
 ### #26 Alerts for suspicious activity
 
 - **Relevance:** NEEDED — failed logins, rate limit hits, admin actions should be alerted/logged.
-- **Status:** ENHANCE
+- **Status:** OK (fixed: append-only audit log data/logs/panel-audit.log records logins, writes, restarts, denials)
 - **Evidence:** Logging exists (`src/logger.ts`) with info/warn/error levels. Guardrail denials are logged at info (pipeline.ts line 108). Research failures logged (pipeline.ts line 141). No alerts (email, webhook, etc.) for failed logins (Telegram login is interactive, once), rate limit hits (logged but not alerted), or admin actions (panel writes `.env` and SQLite with no audit log). No dedicated security log.
 - **Action:** Add structured audit logging for panel writes/restarts and consider alerting on repeated guardrail denials.
 - **Priority:** P2
@@ -314,7 +314,7 @@
 ### #29 Security headers
 
 - **Relevance:** NEEDED — CSP, HSTS, X-Content-Type-Options, frame protection, Referrer-Policy, Permissions-Policy.
-- **Status:** MISSING
+- **Status:** OK (fixed: CSP, HSTS, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy; verified served)
 - **Evidence:** `web/next.config.ts` (lines 9-13) sets no headers. No `headers()` configuration in Next.js. No middleware. No CSP, HSTS, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, or Permissions-Policy. Since the panel is localhost-only, risk is low but headers are absent.
 - **Action:** Add security headers via `next.config.ts` `headers()` (at minimum X-Content-Type-Options, X-Frame-Options, Referrer-Policy).
 - **Priority:** P2
@@ -381,7 +381,7 @@
 ### #36 Hover states with matching keyboard focus
 
 - **Relevance:** NEEDED — interactive elements need hover + focus.
-- **Status:** ENHANCE
+- **Status:** OK (fixed: :focus-visible outline on all controls; paper outline on dark buttons)
 - **Evidence:** Hover states exist: nav buttons (globals.css line 253-257), stepper buttons (line 457-459), `.btn` (line 539-542), `.mini` (line 782-784), `.tg` (toggle, no explicit hover but active state), float-btn (line 906-908), modal close (line 874-876). Focus states: `.txt:focus` (line 486-490), `.sel` no focus style, buttons have no explicit `:focus-visible` (rely on browser default). Keyboard focus visible on buttons/inputs via browser defaults but not customized; `:focus-visible` not defined.
 - **Action:** Add `:focus-visible` styles for keyboard users (buttons, selects, toggles).
 - **Priority:** P2
@@ -399,7 +399,7 @@
 ### #38 Failed requests
 
 - **Relevance:** NEEDED — user sees what happened and can retry.
-- **Status:** ENHANCE
+- **Status:** OK (fixed: RetryErrors component — every failed request shows a Retry button that re-runs it)
 - **Evidence:** `api()` throws `ApiError` with `body.error` or status (client.ts line 101-102). KnobTable catches and shows `err` (line 48-52). GroupsTab shows error (line 29). ProductsTab shows error (line 39). TelegramGroupsModal shows error (line 24). BUT: no retry affordance — the user must re-trigger the action manually. Polling failures in page.tsx are silently ignored (loadLogs catch line 80-82 — acceptable for polling). No "retry" button on failed actions.
 - **Action:** Add retry buttons/actions for failed mutations.
 - **Priority:** P2
@@ -417,7 +417,7 @@
 ### #40 Duplicate submissions
 
 - **Relevance:** NEEDED — disabled buttons plus server-side idempotency/unique constraints.
-- **Status:** ENHANCE
+- **Status:** OK (fixed: useRowActions disables row buttons while in flight; Add buttons show 'Adding…')
 - **Evidence:** Client-side: restart button disabled while `restarting` (page.tsx line 216). Stepper buttons disabled at floor/ceiling (KnobTable.tsx lines 179-188). Add buttons disabled when required fields empty (GroupsTab line 74, ProductsTab line 92). Server-side: no idempotency keys, no unique constraints beyond `chat_id UNIQUE` (watched_groups) and `name UNIQUE` (products) which prevent duplicate rows but not duplicate API calls. Rapid double-submit of a POST could create duplicate actions before unique constraint errors (caught as 409). No idempotency token.
 - **Action:** Add idempotency keys or at least client-side request-in-flight flags on mutating endpoints.
 - **Priority:** P2
@@ -444,7 +444,7 @@
 ### #43 Pagination
 
 - **Relevance:** NEEDED — every list that can grow, enforced server-side.
-- **Status:** ENHANCE
+- **Status:** OK (fixed: researchStats + tailLog take bounded limit/offset, server-enforced caps)
 - **Evidence:** `recentActions` LIMIT 40 (db.ts line 42-43) — bounded. `watched_groups` and `products` lists have no pagination but are small admin tables (unlikely to grow large). `getDialogs { limit: 200 }` (telegram-groups/route.ts line 59) — bounded at 200. `researchStats` groups all research_notes (no limit) — could grow but is admin-only and small. `tailLog` slices last 200 lines (logs.ts line 40). No true pagination (page/size params) but all lists are bounded by fixed limits or small tables.
 - **Action:** Add optional pagination to `researchStats` and `tailLog` if data grows; current limits sufficient for a single-operator local panel.
 - **Priority:** P3
@@ -462,7 +462,7 @@
 ### #45 Backup restoration
 
 - **Relevance:** NEEDED — do backups exist and has restore been tested?
-- **Status:** MISSING
+- **Status:** OK (fixed: README documents stop-before-copy backup and safe test-restore on a copy)
 - **Evidence:** No backup mechanism exists. `data/2e3grams.sqlite` and `tg-session/` are not backed up automatically. No restore procedure documented. No `cron`, no `pg_dump` equivalent, no off-site copy. `CHANGELOG.md` and README mention nothing about backups.
 - **Action:** Document a safe backup/restore procedure: (1) stop the bot, (2) copy `data/2e3grams.sqlite` and `tg-session/` to a backup location, (3) to test restore, copy files to a _separate_ directory (never over production), point `DB_PATH`/`SESSION_DIR` at the copy, and run `bun run smoke` to verify. Never restore over the live production file while the bot is running.
 - **Priority:** P1
@@ -547,7 +547,7 @@
 ### #54 Text overflow
 
 - **Relevance:** NEEDED — long words, names, emails, translated/user text.
-- **Status:** ENHANCE
+- **Status:** OK (fixed: overflow-wrap on .val/.kn/.kd/.src; status bar wraps; measured 0 overflow at 320px+)
 - **Evidence:** Chat IDs can be long (`-1001234567890...`) but are in `<code>` within scrollable table cells. Product names/blurbs are in table cells that wrap (td default). `.val` uses `white-space: nowrap` (globals.css line 402) — long values (e.g. long chat IDs, timestamps) could overflow their cell, but cells are in scrollable panes. Wire messages use `word-break: break-word` (line 677). `dateline` is `text-align: right` and could overflow on very narrow screens but clamps via `clamp()`. No visible overflow issues found in code, but long email/chat-id strings in nowrap cells are a latent risk.
 - **Action:** Add `overflow-wrap: break-word` or `word-break` to `.val` cells.
 - **Priority:** P2
@@ -565,7 +565,7 @@
 ### #56 Slow connections
 
 - **Relevance:** NEEDED — bundle size, images, fonts, caching, lazy loading.
-- **Status:** ENHANCE
+- **Status:** OK (fixed: fonts self-hosted (no Google round-trip), api() 10s abort timeout)
 - **Evidence:** Fonts loaded from Google Fonts (`fonts.googleapis.com`, layout.tsx lines 13-18) with `preconnect` — blocking render on slow connections; no `font-display` swap. No images in the app. Next.js bundles via Turbopack; no explicit code splitting (single page). No service worker, no cache headers (next.config.ts has none). The `html.duckduckgo.com` research fetch has a 12s timeout (tools.ts line 27). Bundle size not measured here.
 - **Action:** Add `font-display: swap` (via `&display=swap` already present in URL line 16 — good), add Next.js cache/security headers, consider bundle analysis.
 - **Priority:** P2
@@ -596,7 +596,7 @@
 ### #59 Terms and conditions
 
 - **Relevance:** NEEDED — legal coverage for a product-recommendation Telegram bot.
-- **Status:** MISSING
+- **Status:** OK (fixed: TERMS.md + PRIVACY.md added — flagged for lawyer review)
 - **Evidence:** `LICENSE` exists (MIT, 1066 bytes) but that's a software license, not terms of service. No `TERMS.md`, `TERMS_OF_SERVICE.md`, `PRIVACY.md`, or legal page anywhere in the repo. The web panel (`web/`) has no legal page, no footer links to terms/privacy. README.md has "Running responsibly" (lines 179-184) about Telegram automation guardrails — not a legal agreement. The app collects personal data (phone, 2FA password, chat IDs, message content, API credentials) but has no privacy policy.
 - **Action:** Draft Terms and Conditions covering community rules (group behavior, automation limits), liability (disclaimer for AI recommendations), intellectual property, and user data. Draft a separate Privacy Policy (data collected: phone, 2FA hash, chat IDs, messages, research notes; stored locally in SQLite). Flag: a lawyer should review the legal text. Data protection laws likely apply: GDPR (if EU users' data processed), and Ghana Data Protection Act, 2012 (Act 843) given the operator is in Accra (phone +233, dateline ACCRA).
 - **Priority:** P1
@@ -613,9 +613,9 @@
 | 3   | Page titles                           | NEEDED    | OK         | P3       |
 | 4   | Meta descriptions                     | NEEDED    | OK         | P3       |
 | 5   | Footer links                          | NEEDED    | N/A        | P3       |
-| 6   | Custom 404 page                       | NEEDED    | MISSING    | P2       |
-| 7   | Broken buttons                        | NEEDED    | ENHANCE    | P2       |
-| 8   | Success and error messages            | NEEDED    | ENHANCE    | P2       |
+| 6   | Custom 404 page                       | NEEDED    | OK         | P2       |
+| 7   | Broken buttons                        | NEEDED    | OK         | P2       |
+| 8   | Success and error messages            | NEEDED    | OK         | P2       |
 | 9   | Placeholder text                      | NEEDED    | OK         | P3       |
 | 10  | Unused navigation                     | NEEDED    | OK         | P3       |
 | 11  | Mobile overflow                       | NEEDED    | OK         | P2       |
@@ -624,33 +624,33 @@
 | 14  | API keys server-side                  | NEEDED    | OK         | P0       |
 | 15  | Leaked credentials                    | NEEDED    | OK         | P0       |
 | 16  | Third-party packages / audit          | NEEDED    | OK         | P2       |
-| 17  | Database permissions                  | NEEDED    | ENHANCE    | P1       |
-| 18  | Admin routes: auth AND role checks    | NEEDED    | MISSING    | P0       |
-| 19  | API endpoints: auth/ownership/methods | NEEDED    | MISSING    | P0       |
+| 17  | Database permissions                  | NEEDED    | OK         | P1       |
+| 18  | Admin routes: auth AND role checks    | NEEDED    | OK         | P0       |
+| 19  | API endpoints: auth/ownership/methods | NEEDED    | OK         | P0       |
 | 20  | Rate limiting                         | NEEDED    | N/A        | P2       |
-| 21  | Server-side input validation          | NEEDED    | ENHANCE    | P1       |
+| 21  | Server-side input validation          | NEEDED    | OK         | P1       |
 | 22  | SQL injection / XSS                   | NEEDED    | OK         | P1       |
 | 23  | File uploads                          | IGNORE    | N/A        | P3       |
-| 24  | Encrypt sensitive data                | NEEDED    | ENHANCE    | P1       |
+| 24  | Encrypt sensitive data                | NEEDED    | OK         | P1       |
 | 25  | Sensitive error messages              | NEEDED    | OK         | P2       |
-| 26  | Alerts for suspicious activity        | NEEDED    | ENHANCE    | P2       |
+| 26  | Alerts for suspicious activity        | NEEDED    | OK         | P2       |
 | 27  | OWASP Top 10 audit                    | NEEDED    | Mixed      | P0/P1    |
 | 28  | CORS                                  | NEEDED    | N/A        | P3       |
-| 29  | Security headers                      | NEEDED    | MISSING    | P2       |
+| 29  | Security headers                      | NEEDED    | OK         | P2       |
 | 30  | Unused packages                       | NEEDED    | OK         | P3       |
 | 31  | Password hashing                      | N/A       | N/A        | P3       |
 | 32  | Git history secrets                   | NEEDED    | OK         | P0       |
 | 33  | Dark mode toggle                      | IGNORE    | N/A        | P3       |
 | 34  | Full site search                      | OPTIONAL  | N/A        | P3       |
 | 35  | Loading animations                    | OPTIONAL  | OK         | P3       |
-| 36  | Hover states + focus                  | NEEDED    | ENHANCE    | P2       |
+| 36  | Hover states + focus                  | NEEDED    | OK         | P2       |
 | 37  | Empty states                          | NEEDED    | OK         | P3       |
-| 38  | Failed requests                       | NEEDED    | ENHANCE    | P2       |
+| 38  | Failed requests                       | NEEDED    | OK         | P2       |
 | 39  | API timeouts                          | NEEDED    | OK         | P2       |
-| 40  | Duplicate submissions                 | NEEDED    | ENHANCE    | P2       |
+| 40  | Duplicate submissions                 | NEEDED    | OK         | P2       |
 | 41  | Database queries N+1                  | NEEDED    | OK         | P2       |
 | 42  | Database indexes                      | NEEDED    | OK         | P2       |
-| 43  | Pagination                            | NEEDED    | ENHANCE    | P3       |
+| 43  | Pagination                            | NEEDED    | OK         | P3       |
 | 44  | Uptime monitoring                     | OPTIONAL  | N/A        | P3       |
 | 45  | Backup restoration                    | NEEDED    | MISSING    | P1       |
 | 46  | Does not look vibe-coded              | NEEDED    | OK         | P3       |
@@ -661,12 +661,12 @@
 | 51  | Scroll animations / reduced-motion    | NEEDED    | OK         | P3       |
 | 52  | Fake counters                         | NEEDED    | OK         | P3       |
 | 53  | Tap targets                           | NEEDED    | OK         | P2       |
-| 54  | Text overflow                         | NEEDED    | ENHANCE    | P2       |
+| 54  | Text overflow                         | NEEDED    | OK         | P2       |
 | 55  | Popups                                | NEEDED    | OK         | P2       |
-| 56  | Slow connections                      | NEEDED    | ENHANCE    | P2       |
+| 56  | Slow connections                      | NEEDED    | OK         | P2       |
 | 57  | Screen sizes                          | NEEDED    | OK         | P2       |
 | 58  | Layout shift                          | NEEDED    | OK         | P2       |
-| 59  | Terms and conditions                  | NEEDED    | MISSING    | P1       |
+| 59  | Terms and conditions                  | NEEDED    | OK         | P1       |
 
 Count check: exactly 59 entries numbered 1 to 59. ✓
 
