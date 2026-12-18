@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { api, type WatchedGroup } from "../lib/client.ts";
+import { useRowActions } from "../lib/useRowActions.ts";
+import { RetryErrors } from "./RetryErrors.tsx";
 
 interface Props {
   groups: WatchedGroup[];
@@ -13,10 +15,13 @@ export function GroupsTab({ groups, onChanged }: Props) {
   const [title, setTitle] = useState("");
   const [persona, setPersona] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const { rowError, run, busy } = useRowActions(onChanged);
 
   const add = async () => {
     setError(null);
     try {
+      setAdding(true);
       await api("/api/groups", {
         method: "POST",
         body: JSON.stringify({ chatId, title, persona }),
@@ -27,6 +32,8 @@ export function GroupsTab({ groups, onChanged }: Props) {
       onChanged();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setAdding(false);
     }
   };
 
@@ -71,8 +78,8 @@ export function GroupsTab({ groups, onChanged }: Props) {
           />
         </div>
         <div className="actions">
-          <button className="btn" disabled={!chatId.trim()} onClick={add}>
-            Add group
+          <button className="btn" disabled={!chatId.trim() || adding} onClick={add}>
+            {adding ? "Adding…" : "Add group"}
           </button>
         </div>
       </div>
@@ -109,21 +116,27 @@ export function GroupsTab({ groups, onChanged }: Props) {
                   <div className="row-actions">
                     <button
                       className={`mini ${g.active ? "on" : ""}`}
+                      disabled={busy(g.chatId)}
                       onClick={() =>
-                        api("/api/groups", {
-                          method: "PATCH",
-                          body: JSON.stringify({ chatId: g.chatId, active: !g.active }),
-                        }).then(onChanged)
+                        run(g.chatId, () =>
+                          api("/api/groups", {
+                            method: "PATCH",
+                            body: JSON.stringify({ chatId: g.chatId, active: !g.active }),
+                          }),
+                        )
                       }
                     >
                       {g.active ? "active" : "paused"}
                     </button>
                     <button
                       className="mini danger"
+                      disabled={busy(g.chatId)}
                       onClick={() =>
-                        api(`/api/groups?chatId=${encodeURIComponent(g.chatId)}`, {
-                          method: "DELETE",
-                        }).then(onChanged)
+                        run(g.chatId, () =>
+                          api(`/api/groups?chatId=${encodeURIComponent(g.chatId)}`, {
+                            method: "DELETE",
+                          }),
+                        )
                       }
                     >
                       Remove
@@ -135,31 +148,40 @@ export function GroupsTab({ groups, onChanged }: Props) {
           )}
         </tbody>
       </table>
+      <RetryErrors errors={rowError} />
     </div>
   );
 }
 
 function PersonaCell({ group, onChanged }: { group: WatchedGroup; onChanged: () => void }) {
   const [draft, setDraft] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const value = draft ?? group.persona ?? "";
   return (
-    <input
-      className="txt"
-      placeholder="no focus hint"
-      value={value}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={() => {
-        if (draft !== null && draft !== (group.persona ?? "")) {
-          api("/api/groups", {
-            method: "PATCH",
-            body: JSON.stringify({ chatId: group.chatId, persona: draft || null }),
-          }).then(onChanged);
-        }
-        setDraft(null);
-      }}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-      }}
-    />
+    <div style={{ position: "relative" }}>
+      <input
+        className="txt"
+        placeholder="no focus hint"
+        value={value}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => {
+          if (draft !== null && draft !== (group.persona ?? "")) {
+            api("/api/groups", {
+              method: "PATCH",
+              body: JSON.stringify({ chatId: group.chatId, persona: draft || null }),
+            })
+              .then(onChanged)
+              .catch((err) => {
+                setError(err instanceof Error ? err.message : String(err));
+              });
+          }
+          setDraft(null);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+        }}
+      />
+      {error && <div className="err">✖ {error}</div>}
+    </div>
   );
 }

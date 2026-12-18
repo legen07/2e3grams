@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { api, type Product } from "../lib/client.ts";
+import { useRowActions } from "../lib/useRowActions.ts";
+import { RetryErrors } from "./RetryErrors.tsx";
 
 interface Props {
   products: Product[];
@@ -14,10 +16,13 @@ export function ProductsTab({ products, onChanged }: Props) {
   const [link, setLink] = useState("");
   const [tags, setTags] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const { rowError, run, busy } = useRowActions(onChanged);
 
   const add = async () => {
     setError(null);
     try {
+      setAdding(true);
       await api("/api/products", {
         method: "POST",
         body: JSON.stringify({
@@ -37,6 +42,8 @@ export function ProductsTab({ products, onChanged }: Props) {
       onChanged();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setAdding(false);
     }
   };
 
@@ -89,8 +96,8 @@ export function ProductsTab({ products, onChanged }: Props) {
           />
         </div>
         <div className="actions">
-          <button className="btn" disabled={!name.trim() || !blurb.trim()} onClick={add}>
-            Add product
+          <button className="btn" disabled={!name.trim() || !blurb.trim() || adding} onClick={add}>
+            {adding ? "Adding…" : "Add product"}
           </button>
         </div>
       </div>
@@ -128,21 +135,27 @@ export function ProductsTab({ products, onChanged }: Props) {
                   <div className="row-actions">
                     <button
                       className={`mini ${p.active ? "on" : ""}`}
+                      disabled={busy(p.name)}
                       onClick={() =>
-                        api("/api/products", {
-                          method: "PATCH",
-                          body: JSON.stringify({ name: p.name, active: !p.active }),
-                        }).then(onChanged)
+                        run(p.name, () =>
+                          api("/api/products", {
+                            method: "PATCH",
+                            body: JSON.stringify({ name: p.name, active: !p.active }),
+                          }),
+                        )
                       }
                     >
                       {p.active ? "active" : "paused"}
                     </button>
                     <button
                       className="mini danger"
+                      disabled={busy(p.name)}
                       onClick={() =>
-                        api(`/api/products?name=${encodeURIComponent(p.name)}`, {
-                          method: "DELETE",
-                        }).then(onChanged)
+                        run(p.name, () =>
+                          api(`/api/products?name=${encodeURIComponent(p.name)}`, {
+                            method: "DELETE",
+                          }),
+                        )
                       }
                     >
                       Remove
@@ -154,6 +167,7 @@ export function ProductsTab({ products, onChanged }: Props) {
           )}
         </tbody>
       </table>
+      <RetryErrors errors={rowError} />
     </div>
   );
 }

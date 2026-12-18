@@ -4,6 +4,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { appConfigSchema } from "../../../../src/config.ts";
 import { KNOBS, SENSITIVE_KEYS, type CategoryId } from "../../../lib/settings.ts";
 import { readEnvFile, writeEnvFile, repoRoot } from "../../../lib/envfile.ts";
+import { requireSession } from "../../../lib/auth.ts";
+import { audit, clientIp } from "../../../lib/audit.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +37,9 @@ function mask(value: string): string {
   return "•".repeat(Math.min(8, value.length));
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const unauth = await requireSession(req);
+  if (unauth) return unauth;
   const env = readEnvFile();
   const categories: CategoryView[] = [];
   for (const [id, label, group] of [
@@ -79,6 +83,8 @@ export async function GET() {
 
 /** Validates updates against the shared Zod schema, then rewrites .env. */
 export async function PUT(req: NextRequest) {
+  const unauth = await requireSession(req);
+  if (unauth) return unauth;
   const body = (await req.json()) as { updates?: Record<string, string> };
   const updates = body.updates ?? {};
   const known = new Set(KNOBS.map((k) => k.key));
@@ -108,7 +114,10 @@ export async function PUT(req: NextRequest) {
 
   const toWrite: Record<string, string> = {};
   for (const key of changed) toWrite[key] = effective[key]!;
-  if (Object.keys(toWrite).length > 0) writeEnvFile(toWrite);
+  if (Object.keys(toWrite).length > 0) {
+    writeEnvFile(toWrite);
+    audit("settings_write", { keys: Object.keys(toWrite) }, clientIp(req));
+  }
 
   return NextResponse.json({
     ok: true,

@@ -1,6 +1,8 @@
 "use client";
 
 import { api, type ResearchStat } from "../lib/client.ts";
+import { useRowActions } from "../lib/useRowActions.ts";
+import { RetryErrors } from "./RetryErrors.tsx";
 
 interface Props {
   stats: ResearchStat[];
@@ -8,6 +10,8 @@ interface Props {
 }
 
 export function ResearchDataTab({ stats, onChanged }: Props) {
+  const { rowError, run, busy } = useRowActions(onChanged);
+
   return (
     <div>
       <div className="sec-k">
@@ -50,10 +54,13 @@ export function ResearchDataTab({ stats, onChanged }: Props) {
                   <div className="row-actions">
                     <button
                       className="mini danger"
+                      disabled={busy(s.chatId)}
                       onClick={() =>
-                        api(`/api/research?chatId=${encodeURIComponent(s.chatId)}`, {
-                          method: "DELETE",
-                        }).then(onChanged)
+                        run(s.chatId, () =>
+                          api(`/api/research?chatId=${encodeURIComponent(s.chatId)}`, {
+                            method: "DELETE",
+                          }),
+                        )
                       }
                     >
                       Clear
@@ -65,6 +72,7 @@ export function ResearchDataTab({ stats, onChanged }: Props) {
           )}
         </tbody>
       </table>
+      <RetryErrors errors={rowError} />
     </div>
   );
 }

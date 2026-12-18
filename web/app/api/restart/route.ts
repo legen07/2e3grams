@@ -1,7 +1,9 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync, unlinkSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { requireSession } from "../../../lib/auth.ts";
+import { audit, clientIp } from "../../../lib/audit.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +23,9 @@ function readPidFile(): number | null {
   }
 }
 
-export async function POST() {
+export async function POST(req: NextRequest) {
+  const unauth = await requireSession(req);
+  if (unauth) return unauth;
   const pid = readPidFile();
   if (pid === null) {
     return NextResponse.json(
@@ -53,6 +57,8 @@ export async function POST() {
     detached: true,
     env: { ...process.env },
   }).unref();
+
+  audit("restart", { oldPid: pid }, clientIp(req));
 
   return NextResponse.json({ ok: true, restarted: pid });
 }

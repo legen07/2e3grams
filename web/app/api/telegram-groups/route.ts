@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { TelegramClient } from "teleproto";
 import { StoreSession } from "teleproto/sessions";
 import { readEnvFile } from "../../../lib/envfile.ts";
+import { requireSession } from "../../../lib/auth.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +28,9 @@ function classify(dialog: {
   return "group";
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const unauth = await requireSession(req);
+  if (unauth) return unauth;
   const env = readEnvFile();
   const apiId = Number(env.TG_API_ID);
   const apiHash = env.TG_API_HASH;

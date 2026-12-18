@@ -146,10 +146,12 @@ select {
 .status-bar {
   border-top: 1px solid var(--rule);
   border-bottom: 1px solid var(--rule);
-  overflow: hidden;
-  white-space: nowrap;
+  /* Every segment is real data (guardrail counts, DB path), so the bar wraps
+     instead of scrolling or clipping — one dense line when it fits, two or
+     three on narrow screens. audit #1/#54. */
   font-family: var(--mono);
   font-size: 12.5px;
+  line-height: 1.7;
   padding: 8px 26px;
   color: var(--ink2);
 }
@@ -184,6 +186,7 @@ select {
   border-left: 1px solid var(--rule);
   padding: 18px 20px 18px 20px;
   overflow-y: auto;
+  overflow-x: auto;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -197,25 +200,32 @@ select {
   flex-direction: column;
   overflow: hidden;
 }
-.mid > * {
+.mid > .cols {
   flex-shrink: 0;
 }
-.mid > .flex-fill {
-  flex: 1 1 auto;
+/* The center pane is a GRID item of .cols (main.mid > .cols > .flex-fill),
+   not a flex item of .mid — earlier versions targeted .mid > .flex-fill,
+   which never matched, so the pane never scrolled and wide/tall content
+   was clipped. audit #13/#57. */
+.cols > .flex-fill {
   min-height: 0;
+  min-width: 0; /* let the pane shrink below its content's min-width; wide
+                   settings tables then scroll inside it instead of
+                   stretching it past the viewport. audit #13/#54 */
   overflow-y: auto;
+  overflow-x: auto;
 }
 
 /* hide scrollbar track but keep scrolling */
 .nav::-webkit-scrollbar,
 .wires.inline::-webkit-scrollbar,
-.mid > .flex-fill::-webkit-scrollbar {
+.cols > .flex-fill::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 .nav::-webkit-scrollbar-thumb,
 .wires.inline::-webkit-scrollbar-thumb,
-.mid > .flex-fill::-webkit-scrollbar-thumb {
+.cols > .flex-fill::-webkit-scrollbar-thumb {
   background: var(--hair);
   border-radius: 4px;
 }
@@ -380,6 +390,8 @@ th:last-child {
 }
 .kn {
   font-weight: 600;
+  /* User-entered titles/names can be one long token — wrap, don't overflow. */
+  overflow-wrap: anywhere;
 }
 .kn code,
 .kd code,
@@ -387,11 +399,13 @@ th:last-child {
   font-family: var(--mono);
   font-size: 12px;
   color: var(--link);
+  overflow-wrap: anywhere;
 }
 .kd {
   font-size: 13px;
   color: var(--faint);
   margin-top: 2px;
+  overflow-wrap: anywhere;
 }
 .kd code {
   color: var(--ink2);
@@ -399,7 +413,9 @@ th:last-child {
 .val {
   font-family: var(--mono);
   font-size: 14px;
-  white-space: nowrap;
+  /* Values are short; letting them wrap costs nothing and keeps the research
+     notes timestamps from forcing the table past the pane. audit #1/#54 */
+  overflow-wrap: anywhere;
 }
 .val .u {
   color: var(--faint);
@@ -425,7 +441,59 @@ th:last-child {
   margin-top: 4px;
 }
 
+/* ── failed-request rows (retry + dismiss) ─────────────────────────────────── */
+.err-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--red);
+  border-left: 6px solid var(--red);
+  background: #fff;
+  padding: 8px 12px;
+  margin-top: 6px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--red);
+}
+.err-row .msg {
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+.err-row .mini {
+  min-height: 28px;
+  padding: 4px 10px;
+  border-color: var(--red);
+  color: var(--red);
+  flex-shrink: 0;
+}
+.err-row .mini:hover {
+  background: var(--red);
+  color: #fff;
+  border-color: var(--red);
+}
+
 /* ── controls (44px hit targets) ───────────────────────────────────────────── */
+
+/* Keyboard focus: a 2px ink outline + offset so the focus ring is visible on
+   every interactive element without relying on the browser default. Matches
+   the hover treatment (ink fill on dark buttons, ink border on light ones)
+   so mouse and keyboard users see the same affordance. */
+button:focus-visible,
+select:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* The restart + dark buttons invert on hover; keep the focus ring readable
+   against the inverted background. */
+.btn:focus-visible,
+.nav .restart-btn:focus-visible {
+  outline-color: var(--paper);
+}
+
 .ctl {
   display: flex;
   align-items: center;
@@ -471,6 +539,18 @@ th:last-child {
   align-items: center;
   justify-content: center;
   font-size: 14px;
+}
+
+/* Phone screens: the settings table must fit inside the ~292px pane without
+   horizontal scrolling (audit #1/#13), so the stepper's value slot collapses
+   and the unit label wraps to its own line instead of widening the row. */
+@media (max-width: 600px) {
+  .stepper .val {
+    min-width: 44px;
+  }
+  .ctl {
+    flex-wrap: wrap;
+  }
 }
 
 .txt {
@@ -712,7 +792,7 @@ select.sel {
 
 .act-row {
   display: grid;
-  grid-template-columns: 86px 120px 1fr;
+  grid-template-columns: 86px 64px minmax(0, 1fr);
   gap: 10px;
   border-bottom: 1px solid var(--hair);
   padding: 6px 0;
@@ -728,6 +808,9 @@ select.sel {
 }
 .act-row .c {
   color: var(--ink2);
+  min-width: 0;
+  overflow-wrap: anywhere; /* long chat ids + "· msg N" must wrap inside the
+                              322px wires rail instead of poking past it */
 }
 
 /* ── runtime tables (groups / products) ────────────────────────────────────── */
@@ -802,6 +885,10 @@ select.sel {
   font-family: var(--mono);
   font-size: 12px;
   color: var(--ink2);
+  /* File-path sources ("src/engine/pipeline.ts:16") are single long tokens;
+     they must wrap inside the Machine limits table at phone widths instead
+     of making the table 517px wide. audit #1/#54. */
+  overflow-wrap: anywhere;
 }
 .src a {
   color: var(--link);
@@ -986,6 +1073,7 @@ select.sel {
 }
 .modal-list {
   overflow-y: auto;
+  overflow-x: auto; /* the groups table can exceed 320px — scroll, don't clip */
   flex: 1;
 }
 .modal table {
@@ -1032,8 +1120,14 @@ select.sel {
   color: var(--green);
 }
 
-/* ── responsive: tablet — panes collapse to drawers, reachable via floating buttons ── */
-@media (max-width: 900px) and (min-width: 601px) {
+/* ── responsive: tablet and phone — panes collapse to drawers ───────────────
+   Both ranges collapse the 3-column grid into a single center column; the
+   nav and wires live in drawers reached through the floating buttons. The
+   phone range (below) only retunes sizes, so it never has to repeat the
+   collapse. audit #13/#57: without this, ≤600px kept the desktop grid
+   (208px nav + 1fr + 322px wires) and the center pane measured ~627px
+   inside a 320px viewport — cut off and unreachable. */
+@media (max-width: 900px) {
   .cols {
     grid-template-columns: 1fr;
   }
@@ -1054,7 +1148,7 @@ select.sel {
     display: flex;
   }
 
-  /* wires drawer takes over full width on tablet */
+  /* wires drawer takes over full width */
   .overlay-pane.wires-pane {
     width: 100vw;
     left: 0;
@@ -1097,4 +1191,149 @@ select.sel {
     left: 0;
     right: auto;
   }
+  /* The "Default" column is reference info the operator rarely needs while
+     editing on a phone; dropping it keeps Knob + Value visible at 320px
+     without in-pane scrolling. audit #13 */
+  .knob-table th:last-child,
+  .knob-table td.default {
+    display: none;
+  }
+}
+
+/* ── login page ────────────────────────────────────────────────────────────── */
+.login-shell {
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--paper);
+}
+
+.login-page {
+  width: min(420px, 92vw);
+}
+
+.login-card {
+  background: #fff;
+  border: 1px solid var(--rule);
+  padding: 32px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.login-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid var(--hair);
+  padding-bottom: 14px;
+}
+
+.login-header h1 {
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: 34px;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  text-transform: uppercase;
+  margin: 0;
+}
+
+.login-header h1 em {
+  font-style: normal;
+  color: var(--link);
+}
+
+.login-subtitle {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink2);
+  margin: 0;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fld {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.fld label {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink2);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.txt {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 10px;
+  border: 1px solid var(--hair);
+  background: #fff;
+  font-family: var(--mono);
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.txt:focus {
+  outline: none;
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.btn {
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  box-sizing: border-box;
+}
+
+.btn:hover {
+  background: var(--link);
+  border-color: var(--link);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.err {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--red);
+}
+
+.login-note {
+  margin-top: 18px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--faint);
+  text-align: center;
+}
+
+.login-note code {
+  font-size: 11.5px;
+  color: var(--link);
 }

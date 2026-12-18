@@ -10,12 +10,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
-          rel="stylesheet"
-        />
+        {/* Self-hosted (audit #56): no cross-origin round-trip to Google before
+            text can render, and no third-party dependency when offline. */}
+        <link rel="stylesheet" href="/fonts/fonts.css" />
       </head>
       <body>{children}</body>
     </html>

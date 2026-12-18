@@ -68,7 +68,7 @@ export function KnobTable({ category, onSaved, onRestart }: Props) {
         Env knobs — written to <code className="k2">.env</code>, validated against the bot’s Zod
         schema, applied on next start.
       </p>
-      <table>
+      <table className="knob-table">
         <thead>
           <tr>
             <th>Knob</th>
