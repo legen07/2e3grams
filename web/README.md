@@ -65,7 +65,7 @@ app/                  routes + page components (app router)
   page.tsx            the front page, client-side polling
 components/           Masthead, SideNav, KnobTable, Wires, Ticker, tabs
 lib/
-  settings.ts         the knob catalog (21 env keys) + 15 machine constants
+  settings.ts         the knob catalog (27 env keys) + 16 machine constants
   envfile.ts          read/write the root .env, preserving comments
   sqlite.ts           node:sqlite driver over the shared schema
   db.ts               shared handle + repo domain modules (src/db/*)

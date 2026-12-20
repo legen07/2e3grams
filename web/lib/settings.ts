@@ -119,13 +119,31 @@ export const KNOBS: Knob[] = [
     default: "gpt-4.1-mini",
   },
   {
+    key: "AI_FAST_BASE_URL",
+    label: "Fast endpoint base url",
+    kind: "url",
+    category: "intelligence",
+    description:
+      "OpenAI-compatible endpoint for the fast model. Defaults to the chatjimmy proxy bundled with this repo (bun run proxy).",
+    default: "http://127.0.0.1:3001/v1",
+  },
+  {
+    key: "AI_FAST_API_KEY",
+    label: "Fast endpoint api key",
+    kind: "secret",
+    category: "intelligence",
+    description:
+      "Bearer token for the fast endpoint. Ignored by the bundled proxy unless its PROXY_API_KEY is set.",
+    default: "chatjimmy",
+    sensitive: true,
+  },
+  {
     key: "AI_MODEL_FAST",
     label: "Fast model",
     kind: "text",
     category: "intelligence",
-    description:
-      "Cheaper model for the engage/skip decision and the research loop. Empty = AI_MODEL.",
-    default: "",
+    description: "Cheap model for the research loop. Default runs on the bundled chatjimmy proxy.",
+    default: "llama3.1-8B",
   },
 
   // ── Reply identity ────────────────────────────────────────────────────────
@@ -313,6 +331,13 @@ export interface MachineConstant {
 }
 
 export const MACHINE_CONSTANTS: MachineConstant[] = [
+  {
+    name: "chatjimmy proxy",
+    value: "127.0.0.1:3001",
+    source: "scripts/proxy.ts:19–20",
+    description:
+      "The bundled OpenAI proxy the fast model talks to by default (AI_FAST_BASE_URL). Started by start:all or bun run proxy.",
+  },
   {
     name: "HISTORY_LIMIT",
     value: "20",

@@ -29,7 +29,8 @@ test runner, and its built-in SQLite. No other tooling is wired in.
 2. **Telegram API credentials** — create an app at <https://my.telegram.org/apps>,
    keep `api_id` and `api_hash` secret.
 3. **An AI endpoint** — anything OpenAI-compatible: OpenAI, DeepSeek, OpenRouter,
-   a local vLLM/Ollama shim, …
+   a local vLLM/Ollama shim, … (the fast model needs nothing extra — it is
+   served by the bundled proxy, see [below](#bundled-chatjimmy-proxy))
 
 ## Setup
 
@@ -60,6 +61,7 @@ chat id. Paste those ids into `bun run manage` → Watched groups → Add.
 | `bun run dev`       | Run with auto-reload on file changes (`--hot`)           |
 | `bun run smoke`     | Connect-only credential check                            |
 | `bun run manage`    | Manage watched groups & products (SQLite, interactive)   |
+| `bun run proxy`     | Run the bundled chatjimmy OpenAI proxy (`:3001`)         |
 | `bun run fmt`       | Format the project                                       |
 | `bun run fmt:check` | Verify formatting                                        |
 | `bun run check`     | Type check (`bun check`)                                 |
@@ -79,7 +81,9 @@ the full list and defaults. Notable knobs:
 | `TG_PASSWRD`                              | —                          | 2FA password; prompted interactively if unset                                                 |
 | `SESSION_DIR`                             | `tg-session`               | Where the login session is persisted                                                          |
 | `AI_BASE_URL` / `AI_API_KEY` / `AI_MODEL` | —                          | The intelligence endpoint and model                                                           |
-| `AI_MODEL_FAST`                           | = `AI_MODEL`               | Cheaper model for the engage/skip decision                                                    |
+| `AI_FAST_BASE_URL`                        | `http://127.0.0.1:3001/v1` | Endpoint for the fast model — the bundled chatjimmy proxy by default                          |
+| `AI_FAST_API_KEY`                         | `chatjimmy`                | Bearer token for the fast endpoint; ignored by the proxy unless its `PROXY_API_KEY` is set    |
+| `AI_MODEL_FAST`                           | `llama3.1-8B`              | Cheap model for the research loop — served by the proxy above                                 |
 | `REPLY_SIGNATURE`                         | `AI response by eli_aibot` | Footer on every reply: italic lead-in + monospace handle, blank line above; empty disables it |
 | `MAX_REPLIES_PER_HOUR`                    | 4                          | Max actions per group per hour                                                                |
 | `MAX_REPLIES_PER_DAY`                     | 20                         | Max actions per group per day                                                                 |
@@ -150,6 +154,31 @@ its search → read → answer ReAct cycle, the current date baked into the prom
 query deduping and action-gating — stripped of its paid Jina endpoints, token
 trackers and evaluation stack, and re-tooled for group-chat scale. It needs no
 API keys: search is DuckDuckGo's HTML endpoint and pages are fetched directly.
+
+## Bundled chatjimmy proxy
+
+The fast model — the one that runs the research loop — is served out of the box
+by a vendored fork of
+[`sherman-yang/chatjimmy-ai-openai-proxy`](https://github.com/sherman-yang/chatjimmy-ai-openai-proxy),
+living in [`chatjimmy-ai-openai-proxy/`](chatjimmy-ai-openai-proxy/). It wraps
+chatjimmy.ai's web chat in OpenAI-compatible endpoints
+(`POST /v1/chat/completions`, `GET /v1/models`), is dependency-free, and is
+started two ways:
+
+- `bun run start:all` brings it up alongside the bot and the panel (it waits
+  for `GET /healthz` and warns if the proxy never answers).
+- `bun run proxy` runs it on its own — handy when the bot runs under
+  `bun start` / `bun run dev`.
+
+It binds to `127.0.0.1:3001` (localhost only, one port above the panel) so the
+default `AI_FAST_BASE_URL` works without any configuration; set `PORT` in
+`.env` to move it, and `PROXY_API_KEY` to require a bearer token (then mirror
+it into `AI_FAST_API_KEY`). The upstream project documents observed behavior —
+no observed rate limits, ~6.1k-token context ceiling, no tool calling — in
+[`chatjimmy-ai-openai-proxy/README.md`](chatjimmy-ai-openai-proxy/README.md);
+its sources are upstream-verbatim apart from this repo's formatter
+(line-wrapping only). If the proxy is not running, the bot keeps working:
+research calls fail, are caught, and the reply is written un-grounded.
 
 ## Control panel (web)
 

@@ -3,6 +3,19 @@ import { z } from "zod";
 const logLevelSchema = z.enum(["debug", "info", "warn", "error"]);
 
 /**
+ * The bundled chatjimmy OpenAI proxy (chatjimmy-ai-openai-proxy/, a fork of
+ * sherman-yang/chatjimmy-ai-openai-proxy) exposes chatjimmy.ai through plain
+ * OpenAI endpoints. It binds here by default — localhost only, one port above
+ * the control panel's :3000 — and serves the fast model out of the box.
+ * scripts/proxy.ts reads these so there is one place to change them.
+ */
+export const CHATJIMMY_PROXY_HOST = "127.0.0.1";
+export const CHATJIMMY_PROXY_PORT = 3001;
+export const CHATJIMMY_PROXY_BASE_URL = `http://${CHATJIMMY_PROXY_HOST}:${CHATJIMMY_PROXY_PORT}/v1`;
+/** Model the proxy falls back to when a request names none (see its README). */
+export const CHATJIMMY_DEFAULT_MODEL = "llama3.1-8B";
+
+/**
  * Full configuration required to run the 2e3grams service.
  * BUN loads `.env` into `process.env` automatically — no dotenv needed.
  */
@@ -32,7 +45,13 @@ export const appConfigSchema = z.object({
   AI_BASE_URL: z.url(),
   AI_API_KEY: z.string().min(1),
   AI_MODEL: z.string().trim().min(1),
-  AI_MODEL_FAST: z.string().trim().default(""),
+  // Fast track: the cheap model for the research loop. Defaults to the bundled
+  // chatjimmy proxy's chat completions — free, fast, no key needed (the proxy
+  // ignores the bearer token unless its own PROXY_API_KEY is set). Point
+  // AI_FAST_BASE_URL at AI_BASE_URL to keep both models on the primary endpoint.
+  AI_FAST_BASE_URL: z.url().default(CHATJIMMY_PROXY_BASE_URL),
+  AI_FAST_API_KEY: z.string().trim().min(1).default("chatjimmy"),
+  AI_MODEL_FAST: z.string().trim().min(1).default(CHATJIMMY_DEFAULT_MODEL),
 
   // Identity: monospace footer appended to every reply the account posts in a
   // group. Empty string removes the attribution.

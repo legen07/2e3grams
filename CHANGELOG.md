@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.7.0] - 2026-12-20
+
+### Added
+
+- bundle chatjimmy proxy as the default fast model
 ## [0.6.34] - 2026-12-20
 
 ### Fixed
