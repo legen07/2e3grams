@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.34] - 2026-12-20
+
+### Fixed
+
+- Gated and ignoring message whose message_id has already been read.
 ## [0.6.33] - 2026-12-18
 
 ### Changed
@@ -214,6 +219,12 @@
   (`LISTENER_PAUSE_MS`, default 60s) that drops later arrivals in all groups,
   absorbing Telegram's redelivered updates instead of answering them five
   times. Floored at 20s, capped at 6min, and resumed by the clock alone.
+- Message-id dedup gate: the first delivery of a message claims its
+  (`chatId`, `messageId`) pair, so any later copy of that message — gap
+  recovery, reconnect catch-up, container re-sends, even after the listener
+  pause window has closed — is dropped before the pipeline. One message can
+  no longer be answered (or written to memory) twice. Claims are in-memory
+  and bounded (oldest evicted past 10,000).
 
 ## [0.5.0] - 2026-12-10
 

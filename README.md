@@ -102,6 +102,9 @@ the full list and defaults. Notable knobs:
 incoming message (teleproto NewMessage)
   → pause gate: armed by every message, drops all later arrivals for
     LISTENER_PAUSE_MS (20s floor, 6min ceiling, resumes by the clock alone)
+  → dedup gate: the first delivery of a message claims its (chatId, messageId)
+    pair; any later copy — after the pause window has closed — is dropped, so a
+    message is never answered twice
   → filters: watched group? own message? bot? text only?
   → memory: append to the group's history (SQLite)
   → guardrail: hourly/daily caps, per-chat cooldown
@@ -113,8 +116,9 @@ incoming message (teleproto NewMessage)
 ```
 
 Key modules: `src/engine/pipeline.ts` (flow), `src/ai/brain.ts` (decision),
-`src/engine/guardrail.ts` (limits), `src/engine/pause.ts` (redelivery gate),
-`src/research/` (web research), `src/db/*` (storage).
+`src/engine/guardrail.ts` (limits), `src/engine/dedup.ts` (message-id gate),
+`src/engine/pause.ts` (redelivery pause), `src/research/` (web research),
+`src/db/*` (storage).
 
 ## Thinking & web research
 
