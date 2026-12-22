@@ -1,10 +1,11 @@
-import { generateObject, type LanguageModel } from "ai";
+import { type LanguageModel } from "ai";
 import { z } from "zod";
 import type { SqlDb } from "../db/driver.ts";
 import type { AppConfig } from "../config.ts";
 import { focusKey, freshNotes, saveNotes, type ResearchNote } from "../db/research.ts";
 import { log } from "../logger.ts";
 import { fetchPage, webSearch, type PageContent, type SearchResult } from "./tools.ts";
+import { generateObjectTolerant } from "../ai/structured.ts";
 
 /**
  * The thinking stage: before the account replies to a claim-bearing message,
@@ -245,14 +246,15 @@ export async function think(input: ThinkInput): Promise<ThinkResult> {
       prompt: userPrompt(input, state, offered),
     };
     if (input.decide) return input.decide(context);
-    const result = await generateObject({
+    const result = await generateObjectTolerant({
       model: input.model,
       schema: stepSchema,
       system: context.system,
       prompt: context.prompt,
       temperature: 0.3,
     });
-    return result.object;
+    if (result === null) throw new Error("no usable step decision from the model");
+    return result;
   };
 
   const allowedActions = (): string[] => {

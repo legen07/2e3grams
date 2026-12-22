@@ -1,7 +1,8 @@
-import { generateObject, type LanguageModel } from "ai";
+import { type LanguageModel } from "ai";
 import { z } from "zod";
 import type { MemoryEntry } from "../db/memory.ts";
 import { log } from "../logger.ts";
+import { generateObjectTolerant } from "./structured.ts";
 
 const planSchema = z.object({
   shouldEngage: z
@@ -63,28 +64,26 @@ export async function planEngagement(input: PlanInput): Promise<EngagementPlan> 
     content: entry.author ? `${entry.author}: ${entry.content}` : entry.content,
   }));
 
-  try {
-    const result = await generateObject({
-      model: input.model,
-      schema: planSchema,
-      instructions: input.instructions,
-      messages,
-      temperature: 0.2, // lower temperature for more deterministic structured output
-    });
+  const plan = await generateObjectTolerant({
+    model: input.model,
+    schema: planSchema,
+    instructions: input.instructions,
+    messages,
+    temperature: 0.2, // lower temperature for more deterministic structured output
+  });
 
-    return result.object;
-  } catch (err) {
-    // Model failed to produce schema-conformant output — return a safe default
-    log.error("planning schema error", { error: String(err) });
-    return {
-      shouldEngage: false,
-      action: "ignore",
-      reaction: null,
-      replyText: "",
-      productId: null,
-      rationale: "Failed to parse model output; staying quiet.",
-      needsResearch: false,
-      focus: [],
-    };
-  }
+  if (plan !== null) return plan;
+
+  // Both rungs failed (see ./structured.ts) — return a safe default.
+  log.error("planning failed — no usable output from the model");
+  return {
+    shouldEngage: false,
+    action: "ignore",
+    reaction: null,
+    replyText: "",
+    productId: null,
+    rationale: "Failed to parse model output; staying quiet.",
+    needsResearch: false,
+    focus: [],
+  };
 }

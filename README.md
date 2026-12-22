@@ -112,7 +112,10 @@ incoming message (teleproto NewMessage)
   → filters: watched group? own message? bot? text only?
   → memory: append to the group's history (SQLite)
   → guardrail: hourly/daily caps, per-chat cooldown
-  → plan: one structured call decides ignore / react / reply, and writes the text
+  → plan: one structured call decides ignore / react / reply, and writes the
+    text (native JSON where the endpoint supports it; endpoints that ignore
+    JSON mode — like the bundled chatjimmy proxy — are retried as plain text
+    with the shape spelled out, then parsed tolerantly; see `src/ai/structured.ts`)
   → think (when the plan flags stale claims): search the web → read pages →
     re-search until every claim is verified or the budget runs out → re-plan
     with the verified facts

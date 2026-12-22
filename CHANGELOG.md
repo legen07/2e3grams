@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.7.1] - 2026-12-22
+
+### Fixed
+
+- tolerate endpoints that ignore structured output mode
 ## [0.7.0] - 2026-12-20
 
 ### Added

@@ -332,6 +332,13 @@ export interface MachineConstant {
 
 export const MACHINE_CONSTANTS: MachineConstant[] = [
   {
+    name: "structured output",
+    value: "strict → lenient",
+    source: "src/ai/structured.ts:6–22",
+    description:
+      "Planner and research decisions ask for native JSON first; endpoints that ignore JSON mode are retried as plain text with the shape in the prompt, then parsed tolerantly.",
+  },
+  {
     name: "chatjimmy proxy",
     value: "127.0.0.1:3001",
     source: "scripts/proxy.ts:19–20",
