@@ -58,6 +58,7 @@ chat id. Paste those ids into `bun run manage` → Watched groups → Add.
 | Script              | Does                                                     |
 | ------------------- | -------------------------------------------------------- |
 | `bun start`         | Run the service                                          |
+| `bun run start:all` | Run bot + panel + proxy together (idempotent)            |
 | `bun run dev`       | Run with auto-reload on file changes (`--hot`)           |
 | `bun run smoke`     | Connect-only credential check                            |
 | `bun run manage`    | Manage watched groups & products (SQLite, interactive)   |

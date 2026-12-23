@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.7.3] - 2026-12-23
+
+### Fixed
+
+- fixed some build issues.
+## [0.7.2] - 2026-12-23
+
+### Fixed
+
+- `start:all` no longer dies with `EADDRINUSE: address already in use :::3000` when
+  the control panel is already running: it probes :3000 up front, reuses a running
+  panel (and an already-healthy proxy, and a bot that owns `.bot.pid`), and fails
+  with a clear message when something foreign squats on the port — which also
+  makes the panel's Restart button work end-to-end
+- opt the panel's dynamic `.env` path resolution out of Turbopack's filesystem
+  tracer, so production builds no longer trace the whole project (public folder
+  included) into the server output
 ## [0.7.1] - 2026-12-22
 
 ### Fixed

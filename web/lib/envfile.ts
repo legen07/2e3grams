@@ -23,10 +23,18 @@ export function readEnvFile(): Record<string, string> {
   return out;
 }
 
-/** Resolves a path from .env (DB_PATH, LOG_FILE, SESSION_DIR) against the repo. */
+/**
+ * Resolves a path from .env (DB_PATH, LOG_FILE, SESSION_DIR) against the repo.
+ *
+ * The join is dynamic — the value only exists at request time, when the panel
+ * reads the bot's .env — so Turbopack cannot statically scope it and would
+ * trace the whole project into the server output. That tracing is exactly what
+ * we do NOT want (a ballooning standalone bundle); the filesystem access itself
+ * is intentional, so the call is opted out of the tracer instead.
+ */
 export function resolveRepoPath(p: string): string {
   if (!p || p === ":memory:") return p;
-  return p.startsWith("/") ? p : join(repoRoot, p);
+  return p.startsWith("/") ? p : join(/*turbopackIgnore: true*/ repoRoot, p);
 }
 
 /** Rewrites .env updating the given keys; comments, order and all other keys survive. */
