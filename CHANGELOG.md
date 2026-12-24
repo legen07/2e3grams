@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.7.5] - 2026-12-24
+
+### Fixed
+
+- Middleware was deprecated. So we a using the proxy file now.
 ## [0.7.3] - 2026-12-23
 
 ### Fixed
@@ -17,6 +22,14 @@
 - opt the panel's dynamic `.env` path resolution out of Turbopack's filesystem
   tracer, so production builds no longer trace the whole project (public folder
   included) into the server output
+## [0.7.4] - 2026-12-24
+
+### Changed
+
+- migrate the panel's `middleware.ts` to the renamed `proxy.ts` convention —
+  Next.js 16 deprecates the `middleware` file; the proxy keeps the same matcher
+  (same login-redirect behavior) and runs on the Node.js runtime the file never
+  opted out of
 ## [0.7.1] - 2026-12-22
 
 ### Fixed

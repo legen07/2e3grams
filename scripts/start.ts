@@ -104,7 +104,7 @@ async function proxyReady(timeoutMs = 10_000): Promise<boolean> {
 type WebPortState = "free" | "panel" | "foreign";
 
 /**
- * Probes :3000 before anything is started. The panel's middleware bounces every
+ * Probes :3000 before anything is started. The panel's proxy bounces every
  * unauthenticated path to /login with a 307, so that redirect (and only it)
  * identifies a running instance of THIS panel.
  */

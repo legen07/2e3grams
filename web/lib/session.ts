@@ -9,8 +9,7 @@
  * JWT dependencies. The operator sets ADMIN_PASSWORD in .env and logs in once
  * per browser session.
  *
- * This module is a pure session store — it does not read .env itself (the
- * middleware runs in the Edge Runtime where node:fs is unavailable).
+ * This module is a pure session store — it does not read .env itself.
  * Configuration happens in auth.ts (Node.js API routes) and the login route.
  */
 

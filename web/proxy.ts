@@ -5,7 +5,7 @@ import { SESSION_NAME } from "./lib/session.ts";
 
 const PUBLIC_PATHS = ["/login", "/api/login", "/api/logout"];
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (pathname.startsWith("/_next")) return NextResponse.next();
