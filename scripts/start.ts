@@ -14,12 +14,24 @@
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
-import { CHATJIMMY_PROXY_PORT } from "../src/config.ts";
+import { readConfigSection } from "../src/configfile.ts";
+import { CHATJIMMY_PROXY_PORT, migrateLegacyDotEnv } from "../src/config.ts";
 
 const ROOT = path.resolve(import.meta.dir, "..");
 const WEB = path.join(ROOT, "web");
 const WEB_URL = "http://localhost:3000";
-const PROXY_PORT = Number.parseInt(process.env.PORT ?? String(CHATJIMMY_PROXY_PORT), 10);
+migrateLegacyDotEnv(ROOT);
+// The proxy port: the environment wins, then the proxy section of cordis.yml,
+// then the compiled default.
+const proxyPort = readConfigSection("proxy", ROOT).port;
+const fallbackPort =
+  typeof proxyPort === "number"
+    ? proxyPort
+    : Number.parseInt(typeof proxyPort === "string" ? proxyPort : "", 10);
+const PROXY_PORT = Number.parseInt(
+  process.env.PORT ?? String(Number.isFinite(fallbackPort) ? fallbackPort : CHATJIMMY_PROXY_PORT),
+  10,
+);
 /** Written by src/index.ts, read by the panel's Restart button — same pid file here. */
 const PID_FILE = path.join(ROOT, ".bot.pid");
 

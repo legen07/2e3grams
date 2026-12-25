@@ -1,7 +1,7 @@
 import { TelegramClient } from "teleproto";
 import { StringSession } from "teleproto/sessions";
 import { loadAppConfig } from "./config.ts";
-import { log, setLogLevel } from "./logger.ts";
+import { log, setLogFile, setLogLevel } from "./logger.ts";
 
 /**
  * CI-style smoke test: opens a socket to a Telegram DC and disconnects again.
@@ -10,6 +10,7 @@ import { log, setLogLevel } from "./logger.ts";
  */
 const config = loadAppConfig();
 setLogLevel(config.LOG_LEVEL);
+setLogFile(config.LOG_FILE);
 
 const client = new TelegramClient(new StringSession(""), config.TG_API_ID, config.TG_API_HASH, {
   connectionRetries: 5,

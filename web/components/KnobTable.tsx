@@ -65,8 +65,8 @@ export function KnobTable({ category, onSaved, onRestart }: Props) {
         {category.label} <span>/</span> {category.knobs.length} knobs
       </div>
       <p className="sec-d">
-        Env knobs — written to <code className="k2">.env</code>, validated against the bot’s Zod
-        schema, applied on next start.
+        Settings — written to <code className="k2">cordis.yml</code>, validated against the bot’s
+        Zod schema, applied on next start.
       </p>
       <table className="knob-table">
         <thead>

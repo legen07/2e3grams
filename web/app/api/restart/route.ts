@@ -7,7 +7,7 @@ import { audit, clientIp } from "../../../lib/audit.ts";
 
 export const dynamic = "force-dynamic";
 
-/** The bot panel lives one directory up from this package — same convention as lib/envfile.ts. */
+/** The bot panel lives one directory up from this package — same convention as lib/configfile.ts. */
 const ROOT = resolve(process.cwd(), "..");
 const PID_FILE = join(ROOT, ".bot.pid");
 

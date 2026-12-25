@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { NextRequest } from "next/server";
 import { TelegramClient } from "teleproto";
 import { StoreSession } from "teleproto/sessions";
-import { readEnvFile } from "../../../lib/envfile.ts";
+import { readConfigFile } from "../../../lib/configfile.ts";
 import { requireSession } from "../../../lib/auth.ts";
 
 export const dynamic = "force-dynamic";
@@ -31,14 +31,16 @@ function classify(dialog: {
 export async function GET(req: NextRequest) {
   const unauth = await requireSession(req);
   if (unauth) return unauth;
-  const env = readEnvFile();
-  const apiId = Number(env.TG_API_ID);
-  const apiHash = env.TG_API_HASH;
-  const sessionDir = env.SESSION_DIR || "tg-session";
+  const config = readConfigFile();
+  const apiId = Number(config.TG_API_ID);
+  const apiHash = String(config.TG_API_HASH ?? "");
+  const sessionDir = String(config.SESSION_DIR ?? "") || "tg-session";
 
   if (!apiId || !apiHash) {
     return NextResponse.json(
-      { error: "Telegram API credentials (TG_API_ID / TG_API_HASH) are not configured" },
+      {
+        error: "Telegram API credentials (telegram.api_id / telegram.api_hash) are not configured",
+      },
       { status: 500 },
     );
   }

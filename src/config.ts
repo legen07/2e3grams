@@ -1,4 +1,16 @@
 import { z } from "zod";
+import { existsSync, readFileSync, unlinkSync } from "node:fs";
+import { join } from "node:path";
+import {
+  CONFIG_FILE_NAME,
+  PROXY_FIELDS,
+  type ConfigValue,
+  configFilePath,
+  parseDotEnvText,
+  readConfigFile,
+  sectionOfKey,
+  writeFullConfig,
+} from "./configfile.ts";
 
 const logLevelSchema = z.enum(["debug", "info", "warn", "error"]);
 
@@ -16,8 +28,9 @@ export const CHATJIMMY_PROXY_BASE_URL = `http://${CHATJIMMY_PROXY_HOST}:${CHATJI
 export const CHATJIMMY_DEFAULT_MODEL = "llama3.1-8B";
 
 /**
- * Full configuration required to run the 2e3grams service.
- * BUN loads `.env` into `process.env` automatically — no dotenv needed.
+ * Full configuration required to run the 2e3grams service. Values live in
+ * cordis.yml (see src/configfile.ts); YAML hands us native types, so the
+ * schema accepts booleans where a dotenv file only had "true"/"false".
  */
 export const appConfigSchema = z.object({
   // Telegram MTProto — create an app at https://my.telegram.org/apps
@@ -34,7 +47,7 @@ export const appConfigSchema = z.object({
     .string()
     .trim()
     .refine((name) => name !== "session", {
-      message: "teleproto rejects the session name 'session' — pick a different SESSION_DIR",
+      message: "teleproto rejects the session name 'session' — pick a different session_dir",
     })
     .default("tg-session"),
 
@@ -47,8 +60,8 @@ export const appConfigSchema = z.object({
   AI_MODEL: z.string().trim().min(1),
   // Fast track: the cheap model for the research loop. Defaults to the bundled
   // chatjimmy proxy's chat completions — free, fast, no key needed (the proxy
-  // ignores the bearer token unless its own PROXY_API_KEY is set). Point
-  // AI_FAST_BASE_URL at AI_BASE_URL to keep both models on the primary endpoint.
+  // ignores the bearer token unless its own api_key is set). Point
+  // fast_base_url at base_url to keep both models on the primary endpoint.
   AI_FAST_BASE_URL: z.url().default(CHATJIMMY_PROXY_BASE_URL),
   AI_FAST_API_KEY: z.string().trim().min(1).default("chatjimmy"),
   AI_MODEL_FAST: z.string().trim().min(1).default(CHATJIMMY_DEFAULT_MODEL),
@@ -100,23 +113,25 @@ export type AppConfig = z.infer<typeof appConfigSchema>;
 export const dbConfigSchema = z.object({
   DB_PATH: z.string().trim().default("data/2e3grams.sqlite"),
   LOG_LEVEL: logLevelSchema.default("info"),
+  LOG_FILE: z.string().trim().default(""),
 });
 
 export type DbConfig = z.infer<typeof dbConfigSchema>;
 
-type EnvSource = Record<string, string | undefined>;
+type ConfigSource = Record<string, unknown>;
+
+const APP_SCHEMA_SHAPE = appConfigSchema.shape as unknown as Record<string, z.ZodTypeAny>;
 
 /**
- * `.env` booleans are strings, and `z.coerce.boolean()` would turn "false"
- * into `true` — so accept the usual truthy spellings explicitly.
+ * cordis.yml booleans are real booleans, and `z.coerce.boolean()` would turn
+ * "false" into `true` — so accept both YAML booleans and the usual truthy
+ * string spellings explicitly.
  */
 function flag() {
   return z
-    .string()
-    .trim()
-    .toLowerCase()
+    .union([z.boolean(), z.string().trim().toLowerCase()])
     .default("true")
-    .transform((value) => value === "true" || value === "1" || value === "yes");
+    .transform((value) => value === true || value === "true" || value === "1" || value === "yes");
 }
 
 function describeIssues(error: z.ZodError): string {
@@ -125,24 +140,99 @@ function describeIssues(error: z.ZodError): string {
     .join("\n");
 }
 
+function configFileMissing(): string {
+  return `Missing or invalid configuration — fill in ${CONFIG_FILE_NAME} (\`bun run manage\` → Configuration, or see README.md → Configuration):`;
+}
+
+/** Reads cordis.yml with the process environment layered on top of it. */
+function fromFile(): ConfigSource {
+  migrateLegacyDotEnv();
+  return { ...readConfigFile(), ...process.env };
+}
+
+/**
+ * The legacy .env → cordis.yml migration, run once from every entry point.
+ *
+ * When cordis.yml does not exist yet but .env does, every value is cloned into
+ * a fresh cordis.yml (native types where the schema asks for them, proxy knobs
+ * moved into their own section, leftovers kept in `extra`) and both dotenv
+ * files are purged — the YAML file is the only source from then on. A no-op
+ * once cordis.yml exists, so calling it defensively is always safe.
+ */
+export function migrateLegacyDotEnv(root = process.cwd()): boolean {
+  if (existsSync(configFilePath(root))) return false;
+  const envPath = join(root, ".env");
+  if (!existsSync(envPath)) return false;
+
+  const flat = parseDotEnvText(readFileSync(envPath, "utf8"));
+  const values: Record<string, ConfigValue> = {};
+  const proxy: Record<string, ConfigValue> = {};
+  const extra: Record<string, ConfigValue> = {};
+  const proxyByEnv = new Map(Object.entries(PROXY_FIELDS).map(([field, env]) => [env, field]));
+  for (const [key, value] of Object.entries(flat)) {
+    if (sectionOfKey(key) !== undefined) {
+      values[key] = nativeConfigValue(key, value);
+    } else {
+      const proxyField = proxyByEnv.get(key);
+      if (proxyField !== undefined) proxy[proxyField] = value;
+      else extra[key] = value;
+    }
+  }
+  const extraSections: Record<string, Record<string, ConfigValue>> = {};
+  if (Object.keys(proxy).length > 0) extraSections.proxy = proxy;
+  if (Object.keys(extra).length > 0) extraSections.extra = extra;
+  writeFullConfig(values, extraSections, root);
+
+  unlinkSync(envPath);
+  const example = join(root, ".env.example");
+  if (existsSync(example)) unlinkSync(example);
+  console.log(
+    `[config] migrated .env → ${CONFIG_FILE_NAME} at ${configFilePath(root)}; the dotenv files are gone`,
+  );
+  return true;
+}
+
+/**
+ * Converts a string from a UI or CLI into the native YAML type its schema
+ * field expects — `4` → 4, `true` → true — so cordis.yml stays readable and
+ * typographically honest. Anything else passes through as a string; keys the
+ * schema does not know (ADMIN_PASSWORD, proxy fields) stay strings.
+ */
+export function nativeConfigValue(key: string, value: string): ConfigValue {
+  const field = APP_SCHEMA_SHAPE[key];
+  if (field === undefined) return value;
+  const parsed = field.safeParse(value);
+  if (parsed.success && (typeof parsed.data === "number" || typeof parsed.data === "boolean")) {
+    return parsed.data;
+  }
+  return value;
+}
+
+/** Field-level check used by the CLI: null when the value passes, else the message. */
+export function validateConfigField(key: string, value: string): string | null {
+  const field = APP_SCHEMA_SHAPE[key];
+  if (field === undefined) return null;
+  const parsed = field.safeParse(value);
+  if (parsed.success) return null;
+  return parsed.error.issues[0]?.message ?? "invalid value";
+}
+
 /** Loads and strictly validates the full service configuration. */
-export function loadAppConfig(env: EnvSource = process.env): AppConfig {
-  const parsed = appConfigSchema.safeParse(env);
+export function loadAppConfig(source?: ConfigSource): AppConfig {
+  const values = source ?? fromFile();
+  const parsed = appConfigSchema.safeParse(values);
   if (!parsed.success) {
-    throw new Error(
-      `Missing or invalid configuration — fill in .env (see .env.example):\n${describeIssues(parsed.error)}`,
-    );
+    throw new Error(`${configFileMissing()}\n${describeIssues(parsed.error)}`);
   }
   return parsed.data;
 }
 
 /** Loads just what the `manage` CLI needs. */
-export function loadDbConfig(env: EnvSource = process.env): DbConfig {
-  const parsed = dbConfigSchema.safeParse(env);
+export function loadDbConfig(source?: ConfigSource): DbConfig {
+  const values = source ?? fromFile();
+  const parsed = dbConfigSchema.safeParse(values);
   if (!parsed.success) {
-    throw new Error(
-      `Missing or invalid configuration — fill in .env (see .env.example):\n${describeIssues(parsed.error)}`,
-    );
+    throw new Error(`${configFileMissing()}\n${describeIssues(parsed.error)}`);
   }
   return parsed.data;
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.7.6] - 2026-12-25
+
+### Changed
+
+- Switching from .env to cordis.yml
 ## [0.7.5] - 2026-12-24
 
 ### Fixed

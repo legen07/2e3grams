@@ -84,8 +84,8 @@ export function SideNav({
         Machine limits
       </button>
       <div className="note">
-        Env knobs are written straight to <b>.env</b> — validated by the same Zod schema the bot
-        boots with, so a bad value dies here, not at startup. Runtime rows hit SQLite and take
+        Settings are written straight to <b>cordis.yml</b> — validated by the same Zod schema the
+        bot boots with, so a bad value dies here, not at startup. Runtime rows hit SQLite and take
         effect on the next message, no restart.
       </div>
       {onRestart && (

@@ -20,21 +20,22 @@ Or from the repo root: `bun run web:dev` / `web:build` / `web:start`.
 
 ## What it does
 
-| Tab          | Live? | Reads / writes                                                          |
-| ------------ | ----- | ----------------------------------------------------------------------- |
-| Settings     | boot  | Root `.env` — 21 knobs, grouped, Zod-validated, sensitive values masked |
-| Limits       | read  | The 15 hardcoded constants, each with its `src/…:line` source           |
-| Groups       | live  | `watched_groups` table — add, pause, persona, delete                    |
-| Products     | live  | `products` table — catalog with tags and links                          |
-| Research     | live  | `research_notes` per group + wipe                                       |
-| Wires (rail) | live  | Log tail from `LOG_FILE` + counted action log, 4 s polling              |
+| Tab          | Live? | Reads / writes                                                      |
+| ------------ | ----- | ------------------------------------------------------------------- |
+| Settings     | boot  | Root `cordis.yml` — grouped, Zod-validated, sensitive values masked |
+| Limits       | read  | The 15 hardcoded constants, each with its `src/…:line` source       |
+| Groups       | live  | `watched_groups` table — add, pause, persona, delete                |
+| Products     | live  | `products` table — catalog with tags and links                      |
+| Research     | live  | `research_notes` per group + wipe                                   |
+| Wires (rail) | live  | Log tail from `LOG_FILE` + counted action log, 4 s polling          |
 
 Two liveness models, deliberately different:
 
-- **Settings** are `.env` values — the bot reads them at boot, so saving one
-  takes effect on the **next start**. The panel writes through a parser that
-  preserves comments and ordering, validates the merged config against the
-  bot's own Zod schema (`src/config.ts`) before touching disk, masks
+- **Settings** are `cordis.yml` values — the bot reads them at boot, so
+  saving one takes effect on the **next start**. The panel writes through the
+  bot's own config module (`src/configfile.ts`), which parses and rewrites the
+  YAML in place (comments and ordering preserved), validates the merged config
+  against the bot's Zod schema (`src/config.ts`) before touching disk, masks
   secrets, and tells you which keys need the restart.
 - **Groups / products / research** are SQLite rows — the panel edits the same
   file the bot uses (WAL mode on both sides) and the bot picks changes up on
@@ -51,9 +52,10 @@ Two liveness models, deliberately different:
   `node:sqlite` (`lib/sqlite.ts`). Both conform to the `SqlDb` interface in
   `src/db/driver.ts`, so the domain modules in `src/db/*` run identically on
   either driver.
-- **The panel deliberately does not load the root `.env` into its own
-  process** (`Bun` loads from cwd; the panel sits in `web/`). Instead
-  `lib/envfile.ts` parses the root file as data.
+- **The panel deliberately does not load the root `cordis.yml` into its own
+  process env.** Instead `lib/configfile.ts` reads the file as data through
+  the bot's shared `src/configfile.ts` — the same code path the bot, the
+  `manage` CLI and the scripts use.
 - **Secrets never render in the clear** — masked on read, never echoed on
   write (a masked submission is skipped, not stored).
 
@@ -65,8 +67,8 @@ app/                  routes + page components (app router)
   page.tsx            the front page, client-side polling
 components/           Masthead, SideNav, KnobTable, Wires, Ticker, tabs
 lib/
-  settings.ts         the knob catalog (27 env keys) + 17 machine constants
-  envfile.ts          read/write the root .env, preserving comments
+  settings.ts         the knob catalog (27 config keys) + 17 machine constants
+  configfile.ts       read/write the root cordis.yml (shared src/configfile.ts)
   sqlite.ts           node:sqlite driver over the shared schema
   db.ts               shared handle + repo domain modules (src/db/*)
   logs.ts             tail LOG_FILE + action_log

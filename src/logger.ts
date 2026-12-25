@@ -18,17 +18,23 @@ export function setLogLevel(level: LogLevel): void {
   currentRank = RANK[level];
 }
 
-/** Optional file mirror, set via LOG_FILE (relative to the repo root). */
-const LOG_FILE = process.env.LOG_FILE?.trim() ?? "";
+/** Optional file mirror, set via setLogFile() from the loaded config (LOG_FILE). */
+let logFile = "";
 let logDirEnsured = false;
 let logPathResolved = false;
 let logPath = "";
 
+/** Points the file mirror at a path (relative to the repo root); "" disables it. */
+export function setLogFile(path: string): void {
+  logFile = path.trim();
+  logPathResolved = false;
+}
+
 function appendFile(line: string): void {
-  if (!LOG_FILE) return;
+  if (!logFile) return;
   try {
     if (!logPathResolved) {
-      logPath = isAbsolute(LOG_FILE) ? LOG_FILE : resolve(process.cwd(), LOG_FILE);
+      logPath = isAbsolute(logFile) ? logFile : resolve(process.cwd(), logFile);
       mkdirSync(dirname(logPath), { recursive: true });
       logPathResolved = true;
       logDirEnsured = true;
@@ -53,8 +59,9 @@ function write(level: LogLevel, message: unknown, extra?: unknown): void {
 
 /**
  * Tiny zero-dependency logger. One line per event, structured `extra`
- * serialized inline so flushed output stays greppable. Set LOG_FILE to mirror
- * every line into a file (the web panel tails it).
+ * serialized inline so flushed output stays greppable. Entry points call
+ * setLogFile(config.LOG_FILE) to mirror every line into a file (the web
+ * panel tails it).
  */
 export const log = {
   debug: (message: unknown, extra?: unknown) => write("debug", message, extra),

@@ -68,12 +68,12 @@ When the optional web-research loop runs, it may store:
 
 Everything is stored locally on your machine:
 
-| Data                 | Location                            | Format    |
-| -------------------- | ----------------------------------- | --------- |
-| `.env` (credentials) | repo root                           | plaintext |
-| SQLite database      | `data/2e3grams.sqlite`              | plaintext |
-| Telegram session     | `tg-session/`                       | plaintext |
-| Log file             | `data/logs/2e3grams.log` (optional) | plaintext |
+| Data                       | Location                            | Format    |
+| -------------------------- | ----------------------------------- | --------- |
+| `cordis.yml` (credentials) | repo root                           | plaintext |
+| SQLite database            | `data/2e3grams.sqlite`              | plaintext |
+| Telegram session           | `tg-session/`                       | plaintext |
+| Log file                   | `data/logs/2e3grams.log` (optional) | plaintext |
 
 Directories `data/` and `tg-session/` are restricted to owner-only
 (`chmod 700`). There is no cloud sync, no remote database, and no third-party
@@ -107,7 +107,7 @@ Because data is stored locally on your machine, you have direct access:
 - **Access:** open `data/2e3grams.sqlite` with any SQLite tool, or use the
   control panel to view watched groups, products, and research notes.
 - **Rectification:** edit any value in the control panel; changes apply
-  immediately (SQLite) or on next bot start (`.env`).
+  immediately (SQLite) or on next bot start (`cordis.yml`).
 - **Erasure:** delete groups, products, or research notes in the control
   panel, or delete the SQLite file and `tg-session/` directory entirely.
 - **Export:** use `sqlite3` or any SQLite client to export your data.

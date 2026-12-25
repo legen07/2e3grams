@@ -5,7 +5,7 @@ import { connectClient } from "./telegram/client.ts";
 import { registerHandlers } from "./telegram/router.ts";
 import { Guardrail } from "./engine/guardrail.ts";
 import { loadAppConfig } from "./config.ts";
-import { log, setLogLevel } from "./logger.ts";
+import { log, setLogFile, setLogLevel } from "./logger.ts";
 import type { Runtime } from "./runtime.ts";
 import { writeFileSync, existsSync, unlinkSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -45,6 +45,7 @@ async function main(): Promise<void> {
 
   const config = loadAppConfig();
   setLogLevel(config.LOG_LEVEL);
+  setLogFile(config.LOG_FILE);
 
   const db = openDb(config.DB_PATH);
   const models = createModels(config);

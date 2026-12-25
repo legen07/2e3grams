@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { NextRequest, NextResponse } from "next/server";
-import { appConfigSchema } from "../../../../src/config.ts";
+import { appConfigSchema, nativeConfigValue } from "../../../../src/config.ts";
 import { KNOBS, SENSITIVE_KEYS, type CategoryId } from "../../../lib/settings.ts";
-import { readEnvFile, writeEnvFile, repoRoot } from "../../../lib/envfile.ts";
+import { readConfigFile, writeConfigFile, repoRoot } from "../../../lib/configfile.ts";
+import type { ConfigValue } from "../../../lib/configfile.ts";
 import { requireSession } from "../../../lib/auth.ts";
 import { audit, clientIp } from "../../../lib/audit.ts";
 
@@ -24,7 +25,6 @@ export interface KnobView {
   max?: number;
   step?: number;
 }
-
 export interface CategoryView {
   id: CategoryId;
   label: string;
@@ -40,7 +40,7 @@ function mask(value: string): string {
 export async function GET(req: NextRequest) {
   const unauth = await requireSession(req);
   if (unauth) return unauth;
-  const env = readEnvFile();
+  const values = readConfigFile();
   const categories: CategoryView[] = [];
   for (const [id, label, group] of [
     ["connection", "Connection", "Telegram"],
@@ -56,7 +56,7 @@ export async function GET(req: NextRequest) {
       label,
       group,
       knobs: KNOBS.filter((k) => k.category === id).map((k) => {
-        const raw = env[k.key] ?? "";
+        const raw = String(values[k.key] ?? "");
         return {
           key: k.key,
           label: k.label,
@@ -81,7 +81,7 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ categories, version });
 }
 
-/** Validates updates against the shared Zod schema, then rewrites .env. */
+/** Validates updates against the shared Zod schema, then writes cordis.yml. */
 export async function PUT(req: NextRequest) {
   const unauth = await requireSession(req);
   if (unauth) return unauth;
@@ -94,15 +94,16 @@ export async function PUT(req: NextRequest) {
   }
 
   // Sensitive fields arrive masked from the UI; an empty edit means "unchanged".
-  const file = readEnvFile();
-  const effective: Record<string, string> = { ...file };
+  const file = readConfigFile();
+  const effective: Record<string, ConfigValue> = { ...file };
   for (const [key, value] of Object.entries(updates)) {
     if (SENSITIVE_KEYS.has(key) && (value === "" || value.startsWith("•"))) continue;
     effective[key] = value;
   }
 
-  // Nothing to change?
-  const changed = Object.keys(updates).filter((k) => effective[k] !== file[k]);
+  // Nothing to change? Compared as strings: the file keeps native types
+  // (true, 4) while the UI sends their string spellings, and those are equal.
+  const changed = Object.keys(updates).filter((k) => String(effective[k]) !== String(file[k]));
 
   const parsed = appConfigSchema.safeParse(effective);
   if (!parsed.success) {
@@ -112,10 +113,10 @@ export async function PUT(req: NextRequest) {
     );
   }
 
-  const toWrite: Record<string, string> = {};
-  for (const key of changed) toWrite[key] = effective[key]!;
+  const toWrite: Record<string, ConfigValue> = {};
+  for (const key of changed) toWrite[key] = nativeConfigValue(key, String(effective[key] ?? ""));
   if (Object.keys(toWrite).length > 0) {
-    writeEnvFile(toWrite);
+    writeConfigFile(toWrite);
     audit("settings_write", { keys: Object.keys(toWrite) }, clientIp(req));
   }
 

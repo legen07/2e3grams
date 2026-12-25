@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { readEnvFile, resolveRepoPath } from "./envfile.ts";
+import { readConfigFile, resolveRepoPath } from "./configfile.ts";
 
 export interface LogLine {
   ts: string;
@@ -46,8 +46,8 @@ function clampTailLimit(limit: number | undefined): number {
  * remove the cap. audit #43.
  */
 export function tailLog(limit?: number): LogFileStatus {
-  const env = readEnvFile();
-  const raw = (env.LOG_FILE ?? "data/logs/2e3grams.log").trim();
+  const config = readConfigFile();
+  const raw = String(config.LOG_FILE ?? "data/logs/2e3grams.log").trim();
   if (!raw) return { path: null, lines: [], size: null, mtime: null, enabled: false };
   const path = resolveRepoPath(raw);
   if (!existsSync(path)) {

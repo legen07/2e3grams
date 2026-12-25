@@ -61,8 +61,8 @@ export default function LoginPage() {
         {error === null && password.length > 0 && <div className="err">✖ Invalid password.</div>}
       </div>
       <p className="login-note">
-        Set <code>ADMIN_PASSWORD</code> in <code>.env</code> to enable access control. Without it,
-        the panel is open to anyone on this machine.
+        Set <code>system.admin_password</code> in <code>cordis.yml</code> to enable access control.
+        Without it, the panel is open to anyone on this machine.
       </p>
     </div>
   );

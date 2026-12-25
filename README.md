@@ -36,17 +36,22 @@ test runner, and its built-in SQLite. No other tooling is wired in.
 
 ```bash
 bun install                    # also installs the git hooks via `prepare`
-cp .env.example .env           # then fill in the values
+bun run manage                 # → Configuration: set the credentials (writes cordis.yml)
 
 bun run smoke                  # verifies credentials & connectivity, no login
 bun run manage                 # add watched groups and products (interactive)
 bun start                      # first run asks for phone, code and 2FA password
 ```
 
+Configuration lives in `cordis.yml` at the repo root — one structured file for
+the bot, the panel and the CLI (see [Configuration](#configuration) below).
+`bun run manage` → Configuration is the guided way to fill it in; a text
+editor works too. The file is gitignored because it holds credentials.
+
 The session is persisted under `tg-session/` (teleproto rejects the name
 `session`) — later starts skip the login prompts. If the account has 2FA
-enabled, set `TG_PASSWRD` in `.env` so the password doesn't have to be typed
-every time; leave it empty to be prompted interactively instead.
+enabled, set `telegram.password` in `cordis.yml` so the password doesn't have
+to be typed every time; leave it empty to be prompted interactively instead.
 
 ### Finding chat ids
 
@@ -74,32 +79,100 @@ chat id. Paste those ids into `bun run manage` → Watched groups → Add.
 
 ## Configuration
 
-All values live in `.env` (Bun loads it automatically). See `.env.example` for
-the full list and defaults. Notable knobs:
+All values live in `cordis.yml`, a nested YAML file at the repo root. Three
+editors, one file — the control panel's Settings tab, `bun run manage` →
+Configuration, or a text editor — and all three are validated by the same Zod
+schema the bot boots with, so a bad value dies before it can break a run. The
+bot reads the file once at startup; the panel and the CLI edit it through the
+shared writer in `src/configfile.ts`, which keeps comments and key order
+intact. Keys missing from the file fall back to the defaults below.
 
-| Variable                                  | Default                    | Meaning                                                                                       |
-| ----------------------------------------- | -------------------------- | --------------------------------------------------------------------------------------------- |
-| `TG_PASSWRD`                              | —                          | 2FA password; prompted interactively if unset                                                 |
-| `SESSION_DIR`                             | `tg-session`               | Where the login session is persisted                                                          |
-| `AI_BASE_URL` / `AI_API_KEY` / `AI_MODEL` | —                          | The intelligence endpoint and model                                                           |
-| `AI_FAST_BASE_URL`                        | `http://127.0.0.1:3001/v1` | Endpoint for the fast model — the bundled chatjimmy proxy by default                          |
-| `AI_FAST_API_KEY`                         | `chatjimmy`                | Bearer token for the fast endpoint; ignored by the proxy unless its `PROXY_API_KEY` is set    |
-| `AI_MODEL_FAST`                           | `llama3.1-8B`              | Cheap model for the research loop — served by the proxy above                                 |
-| `REPLY_SIGNATURE`                         | `AI response by eli_aibot` | Footer on every reply: italic lead-in + monospace handle, blank line above; empty disables it |
-| `MAX_REPLIES_PER_HOUR`                    | 4                          | Max actions per group per hour                                                                |
-| `MAX_REPLIES_PER_DAY`                     | 20                         | Max actions per group per day                                                                 |
-| `MIN_DELAY_MS` / `MAX_DELAY_MS`           | 5000 / 30000               | Human-like delay window before acting                                                         |
-| `COOLDOWN_AFTER_SEND_MS`                  | 120000                     | Silence after each action                                                                     |
-| `LISTENER_PAUSE_MS`                       | 60000                      | How long the listener stays paused after any message (floor 20s, ceiling 6min)                |
-| `RESEARCH_ENABLED`                        | true                       | Verify stale claims on the web before replying                                                |
-| `RESEARCH_MAX_STEPS`                      | 3                          | Loop steps per message (search/read/done)                                                     |
-| `RESEARCH_MAX_QUERIES`                    | 3                          | Web searches per message                                                                      |
-| `RESEARCH_MAX_READS`                      | 2                          | Pages opened per message                                                                      |
-| `RESEARCH_TIMEOUT_MS`                     | 30000                      | Hard deadline for the whole research run                                                      |
-| `RESEARCH_NOTE_FRESH_MS`                  | 21600000                   | How long verified facts stay reusable per group                                               |
-| `DB_PATH`                                 | `data/2e3grams.sqlite`     | The SQLite file (groups, products, memory, action log, research notes)                        |
-| `LOG_LEVEL`                               | `info`                     | Console log verbosity (`debug`, `info`, `warn`, `error`)                                      |
-| `LOG_FILE`                                | `data/logs/2e3grams.log`   | Mirror of the console log, appended for the control panel; empty disables it                  |
+Each table lists the field as `section.field`; the env-style name in brackets
+is the schema/panel key (`TG_API_ID`), which the CLI also accepts in dotted
+form (`telegram.api_id`).
+
+### telegram
+
+| Field         | Schema key    | Default      | Meaning                                                         |
+| ------------- | ------------- | ------------ | --------------------------------------------------------------- |
+| `api_id`      | `TG_API_ID`   | —            | App id from my.telegram.org/apps                                |
+| `api_hash`    | `TG_API_HASH` | —            | App hash, 32 hexadecimal characters                             |
+| `phone`       | `TG_PHONE`    | `""`         | Pre-fills the phone prompt on first login                       |
+| `password`    | `TG_PASSWRD`  | `""`         | 2FA password; prompted interactively if empty                   |
+| `session_dir` | `SESSION_DIR` | `tg-session` | Where the login session is persisted; cannot be named `session` |
+
+### ai
+
+| Field           | Schema key         | Default                    | Meaning                                                                                  |
+| --------------- | ------------------ | -------------------------- | ---------------------------------------------------------------------------------------- |
+| `base_url`      | `AI_BASE_URL`      | —                          | The intelligence endpoint — any OpenAI-compatible API                                    |
+| `api_key`       | `AI_API_KEY`       | —                          | Bearer token for the endpoint                                                            |
+| `model`         | `AI_MODEL`         | —                          | Model that composes the replies                                                          |
+| `fast_base_url` | `AI_FAST_BASE_URL` | `http://127.0.0.1:3001/v1` | Endpoint for the fast model — the bundled chatjimmy proxy by default                     |
+| `fast_api_key`  | `AI_FAST_API_KEY`  | `chatjimmy`                | Bearer token for the fast endpoint; ignored by the proxy unless its own `api_key` is set |
+| `fast_model`    | `AI_MODEL_FAST`    | `llama3.1-8B`              | Cheap model for the research loop                                                        |
+
+### identity
+
+| Field             | Schema key        | Default                    | Meaning                                                                                       |
+| ----------------- | ----------------- | -------------------------- | --------------------------------------------------------------------------------------------- |
+| `reply_signature` | `REPLY_SIGNATURE` | `AI response by eli_aibot` | Footer on every reply: italic lead-in + monospace handle, blank line above; empty disables it |
+
+### guardrails
+
+| Field                    | Schema key               | Default | Meaning                                                                                |
+| ------------------------ | ------------------------ | ------- | -------------------------------------------------------------------------------------- |
+| `max_replies_per_hour`   | `MAX_REPLIES_PER_HOUR`   | 4       | Max actions per group per hour                                                         |
+| `max_replies_per_day`    | `MAX_REPLIES_PER_DAY`    | 20      | Max actions per group per day                                                          |
+| `min_delay_ms`           | `MIN_DELAY_MS`           | 5000    | Floor of the random human-like wait before acting                                      |
+| `max_delay_ms`           | `MAX_DELAY_MS`           | 30000   | Ceiling of the random human-like wait before acting                                    |
+| `cooldown_after_send_ms` | `COOLDOWN_AFTER_SEND_MS` | 120000  | Silence after each action                                                              |
+| `listener_pause_ms`      | `LISTENER_PAUSE_MS`      | 60000   | How long the listener stays paused after any message (floor 20s, ceiling 6min, global) |
+
+### research
+
+| Field           | Schema key               | Default  | Meaning                                         |
+| --------------- | ------------------------ | -------- | ----------------------------------------------- |
+| `enabled`       | `RESEARCH_ENABLED`       | true     | Verify stale claims on the web before replying  |
+| `max_steps`     | `RESEARCH_MAX_STEPS`     | 3        | Loop steps per message (search/read/done)       |
+| `max_queries`   | `RESEARCH_MAX_QUERIES`   | 3        | Web searches per message                        |
+| `max_reads`     | `RESEARCH_MAX_READS`     | 2        | Pages opened per message                        |
+| `timeout_ms`    | `RESEARCH_TIMEOUT_MS`    | 30000    | Hard deadline for the whole research run        |
+| `note_fresh_ms` | `RESEARCH_NOTE_FRESH_MS` | 21600000 | How long verified facts stay reusable per group |
+
+### system
+
+| Field              | Schema key         | Default                     | Meaning                                                                      |
+| ------------------ | ------------------ | --------------------------- | ---------------------------------------------------------------------------- |
+| `db_path`          | `DB_PATH`          | `data/2e3grams.sqlite`      | The SQLite file (groups, products, memory, action log, research notes)       |
+| `log_level`        | `LOG_LEVEL`        | `info`                      | Console log verbosity (`debug`, `info`, `warn`, `error`)                     |
+| `log_file`         | `LOG_FILE`         | `data/logs/2e3grams.log`    | Mirror of the console log, appended for the control panel; empty disables it |
+| `admin_password`   | `ADMIN_PASSWORD`   | `""`                        | Control-panel login; empty = open panel (localhost only)                     |
+| `panel_audit_file` | `PANEL_AUDIT_FILE` | `data/logs/panel-audit.log` | Where the panel appends its audit trail                                      |
+
+### proxy (optional)
+
+The bundled chatjimmy proxy reads this section — every field maps onto the
+environment variable the vendored server understands. An explicit environment
+variable on the command line still wins.
+
+| Field                 | Env var               | Default     | Meaning                                                           |
+| --------------------- | --------------------- | ----------- | ----------------------------------------------------------------- |
+| `host`                | `HOST`                | `127.0.0.1` | Bind address                                                      |
+| `port`                | `PORT`                | `3001`      | Bind port                                                         |
+| `api_key`             | `PROXY_API_KEY`       | `""`        | Require this bearer token (then mirror it into `ai.fast_api_key`) |
+| `top_k`               | `CHATJIMMY_TOP_K`     | unset       | Upstream sampling knob                                            |
+| `models_cache_ttl_ms` | `MODELS_CACHE_TTL_MS` | unset       | How long the models list stays cached                             |
+| `request_timeout_ms`  | `REQUEST_TIMEOUT_MS`  | `120000`    | Per-request timeout                                               |
+
+The remaining proxy knobs (`system_prompt`, `max_body_bytes`,
+`upstream_base_url`, `upstream_models_path`, `upstream_chat_path`) follow the
+same pattern.
+
+Every value can also be overridden from the environment for a single run —
+`LOG_LEVEL=debug bun start` reads the rest from the file. Migrating from the
+old `.env`? It happens automatically: the first run after the upgrade clones
+the values into `cordis.yml` and removes the dotenv files.
 
 ## How it works
 
@@ -175,10 +248,11 @@ started two ways:
   `bun start` / `bun run dev`.
 
 It binds to `127.0.0.1:3001` (localhost only, one port above the panel) so the
-default `AI_FAST_BASE_URL` works without any configuration; set `PORT` in
-`.env` to move it, and `PROXY_API_KEY` to require a bearer token (then mirror
-it into `AI_FAST_API_KEY`). The upstream project documents observed behavior —
-no observed rate limits, ~6.1k-token context ceiling, no tool calling — in
+default `ai.fast_base_url` works without any configuration; set `proxy.port`
+and `proxy.host` in `cordis.yml` to move it, and `proxy.api_key` to require a
+bearer token (then mirror it into `ai.fast_api_key`). The upstream project
+documents observed behavior — no observed rate limits, ~6.1k-token context
+ceiling, no tool calling — in
 [`chatjimmy-ai-openai-proxy/README.md`](chatjimmy-ai-openai-proxy/README.md);
 its sources are upstream-verbatim apart from this repo's formatter
 (line-wrapping only). If the proxy is not running, the bot keeps working:
@@ -197,16 +271,16 @@ bun run web:dev             # from repo root → http://localhost:3000
 ```
 
 The panel runs on Node (via `bunx next`) and talks to the same state as the
-bot: it parses the root `.env` directly and opens the same SQLite file, so no
-environment variables need to be duplicated. The two processes coexist
-unmodified — WAL mode on both sides, and the schema has a single source of
-truth in `src/db/schema.ts` (migrated identically by `bun:sqlite` for the bot
-and `node:sqlite` for the panel).
+bot: it reads the root `cordis.yml` through the bot's own config module and
+opens the same SQLite file, so no environment variables need to be duplicated.
+The two processes coexist unmodified — WAL mode on both sides, and the schema
+has a single source of truth in `src/db/schema.ts` (migrated identically by
+`bun:sqlite` for the bot and `node:sqlite` for the panel).
 
 Two live modes:
 
-- **Settings** — written to `.env` and applied on the bot's next start; the
-  panel names the keys it touched and asks for the restart.
+- **Settings** — written to `cordis.yml` and applied on the bot's next start;
+  the panel names the keys it touched and asks for the restart.
 - **Data** — groups, products and the research cache hit SQLite directly and
   apply immediately, no restart needed.
 
@@ -239,12 +313,13 @@ If you need stronger at-rest protection, encrypt at the filesystem level:
 - **macOS:** enable FileVault.
 - **Windows:** enable BitLocker.
 
-Application-layer encryption (e.g. SQLCipher for SQLite, or encrypting `.env`
-values before writing) is a larger change that adds key-management complexity
-and is not currently implemented. The operator must back up any encryption key
-separately — losing it means losing access to the database and session.
+Application-layer encryption (e.g. SQLCipher for SQLite, or encrypting
+`cordis.yml` values before writing) is a larger change that adds key-management
+complexity and is not currently implemented. The operator must back up any
+encryption key separately — losing it means losing access to the database and
+session.
 
-Never commit `.env`, `data/`, or `tg-session/` — all are gitignored.
+Never commit `cordis.yml`, `data/`, or `tg-session/` — all are gitignored.
 
 ## Backup and restore
 
@@ -259,7 +334,8 @@ To test a restore **without touching production**:
 
 1. Copy `data/2e3grams.sqlite` and `tg-session/` to a separate directory
    (never over the live files).
-2. Point `DB_PATH` and `SESSION_DIR` in `.env` at the copies.
+2. Point `system.db_path` and `telegram.session_dir` in `cordis.yml` at the
+   copies.
 3. Run `bun run smoke` to verify the database opens and Telegram session is valid.
 4. Once confirmed, keep the test copies separate — never restore over the live
    database while the bot is running.

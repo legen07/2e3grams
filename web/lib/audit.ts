@@ -15,7 +15,7 @@
 
 import { appendFileSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, resolve } from "node:path";
-import { readEnvFile, resolveRepoPath } from "./envfile.ts";
+import { readConfigFile, resolveRepoPath } from "./configfile.ts";
 
 const AUDIT_FILE_ENV_KEY = "PANEL_AUDIT_FILE";
 const DEFAULT_AUDIT_FILE = "data/logs/panel-audit.log";
@@ -38,8 +38,8 @@ export type AuditEvent =
   | "csrf_denied";
 
 function auditPath(): string {
-  const env = readEnvFile();
-  const raw = (env[AUDIT_FILE_ENV_KEY] ?? DEFAULT_AUDIT_FILE).trim();
+  const config = readConfigFile();
+  const raw = String(config[AUDIT_FILE_ENV_KEY] ?? DEFAULT_AUDIT_FILE).trim();
   return isAbsolute(raw) ? raw : resolveRepoPath(raw);
 }
 

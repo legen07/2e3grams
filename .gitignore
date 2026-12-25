@@ -14,9 +14,7 @@ next-env.d.ts
 .cdp-shots/
 
 # Secrets & runtime state — NEVER commit
-.env
-.env.*
-!.env.example
+cordis.yml
 .bot.pid
 data/
 tg-session/

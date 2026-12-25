@@ -1,10 +1,10 @@
 /**
  * Authentication helper for Next.js API routes.
  *
- * Reads ADMIN_PASSWORD from the root .env file (the panel parses it manually,
- * since Bun's auto-loading applies to the bot process in the repo root, not
- * this web/ process), configures the session store, and validates the request's
- * session cookie.
+ * Reads ADMIN_PASSWORD from the root cordis.yml (the panel reads the file via
+ * the bot's shared config module — the panel's own process env is irrelevant
+ * here), configures the session store, and validates the request's session
+ * cookie.
  *
  * Returns null when authenticated, or a NextResponse with 401 when not.
  *
@@ -15,7 +15,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-import { readEnvFile } from "./envfile.ts";
+import { readConfigFile } from "./configfile.ts";
 import {
   configureAdminPassword,
   isAuthConfigured,
@@ -25,15 +25,15 @@ import {
 import { requireCsrf, isMutatingMethod } from "./csrf.ts";
 import { audit, clientIp } from "./audit.ts";
 
-/** Configure from .env on each request (picks up live edits). */
-function configureFromEnv(): void {
-  configureAdminPassword(readEnvFile().ADMIN_PASSWORD);
+/** Configure from cordis.yml on each request (picks up live edits). */
+function configureFromConfig(): void {
+  configureAdminPassword(String(readConfigFile().ADMIN_PASSWORD ?? ""));
 }
 
 /** Call at the top of every API route handler. Returns null when authenticated.
  * Enforces CSRF on mutating methods (POST/PUT/PATCH/DELETE). */
 export function requireSession(req: NextRequest): NextResponse | null {
-  configureFromEnv();
+  configureFromConfig();
   if (!isAuthConfigured()) return null;
 
   // CSRF protection on state-changing requests.

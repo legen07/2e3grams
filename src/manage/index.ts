@@ -3,8 +3,17 @@ import { addGroup, listGroups, removeGroup, setGroupActive } from "../db/groups.
 import { addProduct, listProducts, removeProduct, setProductActive } from "../db/products.ts";
 import { forgetResearch, researchStats } from "../db/research.ts";
 import { openDb } from "../db/client.ts";
-import { loadDbConfig } from "../config.ts";
-import { setLogLevel } from "../logger.ts";
+import { loadDbConfig, nativeConfigValue, validateConfigField } from "../config.ts";
+import {
+  CONFIG_FILE_NAME,
+  CONFIG_SECTIONS,
+  SENSITIVE_KEYS,
+  normalizeConfigKey,
+  readConfigFile,
+  sectionOfKey,
+  writeConfigFile,
+} from "../configfile.ts";
+import { setLogFile, setLogLevel } from "../logger.ts";
 
 const BOLD = "\x1b[1m";
 const DIM = "\x1b[2m";
@@ -178,9 +187,70 @@ async function researchMenu(db: SqlDb): Promise<void> {
   }
 }
 
+/**
+ * Configuration menu — a command-line editor over cordis.yml. It goes through
+ * the same shared module the web panel uses: field-level validation, native
+ * types on write, comments and order preserved.
+ */
+function listConfig(): void {
+  const values = readConfigFile();
+  if (Object.keys(values).length === 0) {
+    console.log(`${DIM}(cordis.yml has no values yet — set one to create it)${RESET}`);
+    return;
+  }
+  for (const section of CONFIG_SECTIONS) {
+    const present = section.fields.filter((field) => field.key in values);
+    if (present.length === 0) continue;
+    console.log(`\n  ${BOLD}${section.name}${RESET}  ${DIM}${section.comment}${RESET}`);
+    for (const field of present) {
+      const value = values[field.key]!;
+      const shown =
+        SENSITIVE_KEYS.has(field.key) && value !== ""
+          ? `${GREEN}••••••${RESET}`
+          : value === ""
+            ? `${DIM}(empty)${RESET}`
+            : String(value);
+      console.log(`    ${field.key.padEnd(24)} ${shown}`);
+    }
+  }
+}
+
+async function setConfigValue(): Promise<void> {
+  const raw = ask("Key to set (AI_API_KEY or ai.api_key):");
+  if (!raw) return console.log(`${DIM}cancelled${RESET}`);
+  const key = normalizeConfigKey(raw);
+  if (key === null || sectionOfKey(key) === undefined) {
+    return console.log(`${RED}✖${RESET} unknown key: ${raw}`);
+  }
+  const current = readConfigFile()[key];
+  const hint =
+    SENSITIVE_KEYS.has(key) && current !== undefined && current !== ""
+      ? ` ${DIM}(current hidden — re-enter to replace)${RESET}`
+      : current !== undefined
+        ? ` ${DIM}(current: ${current === "" ? "empty" : current})${RESET}`
+        : "";
+  const value = ask(`Value for ${BOLD}${key}${RESET}${hint}:`);
+  if (value === "") return console.log(`${DIM}cancelled (empty input)${RESET}`);
+
+  const issue = validateConfigField(key, value);
+  if (issue !== null) {
+    return console.log(`${RED}✖${RESET} invalid value for ${key}: ${issue}`);
+  }
+  writeConfigFile({ [key]: nativeConfigValue(key, value) });
+  console.log(`${GREEN}✔${RESET} ${key} written to ${CONFIG_FILE_NAME} — restart the bot to apply`);
+}
+
+async function configMenu(): Promise<void> {
+  const action = await choose("Configuration (cordis.yml)", ["List values", "Set a value", "Back"]);
+  if (!action || action === "Back") return;
+  if (action === "List values") listConfig();
+  if (action === "Set a value") await setConfigValue();
+}
+
 async function main(): Promise<void> {
   const config = loadDbConfig();
   setLogLevel(config.LOG_LEVEL);
+  setLogFile(config.LOG_FILE);
   const db = openDb(config.DB_PATH);
 
   console.log(`${BOLD}2e3grams manager${RESET} ${DIM}db: ${config.DB_PATH}${RESET}`);
@@ -190,12 +260,14 @@ async function main(): Promise<void> {
       "Watched groups",
       "Products",
       "Research notes",
+      "Configuration",
       "Quit",
     ]);
     if (!action || action === "Quit") break;
     if (action === "Watched groups") await groupsMenu(db);
     if (action === "Products") await productsMenu(db);
     if (action === "Research notes") await researchMenu(db);
+    if (action === "Configuration") await configMenu();
   }
 
   db.close();

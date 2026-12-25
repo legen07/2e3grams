@@ -5,14 +5,14 @@ import {
   verifyAdminPassword,
   sessionCookieOptions,
 } from "../../../lib/session.ts";
-import { readEnvFile } from "../../../lib/envfile.ts";
+import { readConfigFile } from "../../../lib/configfile.ts";
 import { generateCsrfToken, csrfCookieOptions } from "../../../lib/csrf.ts";
 import { audit, clientIp } from "../../../lib/audit.ts";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
-  configureAdminPassword(readEnvFile().ADMIN_PASSWORD);
+  configureAdminPassword(String(readConfigFile().ADMIN_PASSWORD ?? ""));
 
   const body = (await req.json().catch(() => ({}))) as { password?: string };
   if (!body.password) {

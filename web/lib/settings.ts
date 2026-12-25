@@ -1,7 +1,8 @@
 /**
  * The settings registry: every knob the bot exposes, categorised, with the
- * metadata the front page needs to render and edit it. Env knobs are validated
- * against the shared Zod schema in ../../src/config.ts before they are written.
+ * metadata the front page needs to render and edit it. Values are validated
+ * against the shared Zod schema in ../../src/config.ts before they are
+ * written to cordis.yml.
  *
  * Defaults must stay in sync with src/config.ts — they are shown in the table's
  * "default" column and casing/limits mirror the schema.

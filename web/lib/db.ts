@@ -4,7 +4,7 @@ import * as groups from "../../src/db/groups.ts";
 import * as products from "../../src/db/products.ts";
 import * as research from "../../src/db/research.ts";
 import * as metrics from "../../src/db/metrics.ts";
-import { readEnvFile, resolveRepoPath } from "./envfile.ts";
+import { readConfigFile, resolveRepoPath } from "./configfile.ts";
 
 /**
  * One shared SQLite handle for the panel, opened on Node's `node:sqlite`.
@@ -15,8 +15,8 @@ let cached: SqlDb | null = null;
 
 export function db(): SqlDb {
   if (!cached) {
-    const env = readEnvFile();
-    const path = resolveRepoPath(env.DB_PATH ?? "data/2e3grams.sqlite");
+    const config = readConfigFile();
+    const path = resolveRepoPath(String(config.DB_PATH ?? "data/2e3grams.sqlite"));
     cached = openDb(path);
   }
   return cached;
