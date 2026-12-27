@@ -112,6 +112,18 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     headers: { ...headers, ...(init?.headers ?? {}) },
     signal: AbortSignal.timeout(API_TIMEOUT_MS),
   });
+
+  // Session expired or never established — send the operator to the login page
+  // so they can sign in instead of seeing a silent failure.
+  if (res.status === 401) {
+    if (typeof window !== "undefined") {
+      window.location.href = `/login?from=${encodeURIComponent(
+        window.location.pathname + window.location.search,
+      )}`;
+    }
+    throw new ApiError("authentication required");
+  }
+
   const body = (await res.json().catch(() => ({}))) as { error?: string } & T;
   if (!res.ok) throw new ApiError(body.error ?? `request failed: ${res.status}`);
   return body;

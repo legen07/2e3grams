@@ -252,6 +252,7 @@ export async function think(input: ThinkInput): Promise<ThinkResult> {
       system: context.system,
       prompt: context.prompt,
       temperature: 0.3,
+      label: `research step ${steps}`,
     });
     if (result === null) throw new Error("no usable step decision from the model");
     return result;
@@ -291,14 +292,29 @@ export async function think(input: ThinkInput): Promise<ThinkResult> {
       break;
     }
 
+    // The whole step decision — what the model still wanted to know, which
+    // queries it picked, what it chose to read, what it concluded. Debug only:
+    // the operator's replayable trace of the thinking loop.
     log.debug("research step", {
       chat: input.chatId,
       step: steps,
       action: step.action,
       think: step.think,
+      queries: step.queries,
+      read: step.read,
+      findings: step.findings,
     });
 
-    if (!offered.includes(step.action)) break; // gated action picked — stop before a bad loop
+    if (!offered.includes(step.action)) {
+      // The model picked an action its budget had gated off — stop before a bad loop.
+      log.debug("research step gated", {
+        chat: input.chatId,
+        step: steps,
+        action: step.action,
+        offered,
+      });
+      break;
+    }
 
     if (step.action === "done") {
       const findings = (step.findings ?? "").trim();

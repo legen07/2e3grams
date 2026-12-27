@@ -58,6 +58,23 @@ to be typed every time; leave it empty to be prompted interactively instead.
 Run with `LOG_LEVEL=debug` and watch the log: every incoming message prints its
 chat id. Paste those ids into `bun run manage` → Watched groups → Add.
 
+### Debug log: replaying the model's thinking
+
+With `LOG_LEVEL=debug` the bot mirrors the model's chain of thought into the
+log under the `model thinking` tag — one line per model call, only when the
+endpoint actually emitted reasoning (DeepSeek-R1, OpenAI o-series, …). This
+covers both the engagement plan that decides whether to reply and every step
+of the thinking loop that verifies claims against the web:
+
+- `engagement plan` — the draft reply, rationale, product pick, and the
+  claims flagged for research, before and after web grounding.
+- `research step N` — what the loop still wanted to know, which queries it
+  ran, which pages it read, and its final findings.
+
+Plain answers (no reasoning) stay invisible, so the default `info` level
+is unaffected. The trace is appended to `LOG_FILE` (`data/logs/2e3grams.log`
+by default) as well as stdout, so the control panel's log tail shows it too.
+
 ## Scripts
 
 | Script              | Does                                                     |

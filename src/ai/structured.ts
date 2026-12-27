@@ -19,6 +19,11 @@ import { log } from "../logger.ts";
  * Both rungs failing returns null — callers keep their own safe fallback
  * (stay quiet, break the research loop). Auth errors and rate limits are not
  * retried: a second call cannot fix those.
+ *
+ * Reasoning-capable endpoints (DeepSeek-R1, OpenAI o-series, …) return a
+ * chain-of-thought alongside the answer. Whatever rung lands, that thinking
+ * is mirrored into the `debug` log under the caller-supplied `label`, so the
+ * operator can replay the decision trail with LOG_LEVEL=debug.
  */
 export async function generateObjectTolerant<T>(args: {
   model: LanguageModel;
@@ -30,8 +35,11 @@ export async function generateObjectTolerant<T>(args: {
   /** Loop-style call: system + prompt. */
   system?: string;
   prompt?: string;
+  /** Names this call in the debug log, e.g. "engagement plan". */
+  label?: string;
 }): Promise<T | null> {
   const { model, schema, temperature } = args;
+  const label = args.label ?? "structured call";
 
   const callStrict = () =>
     args.messages
@@ -52,11 +60,14 @@ export async function generateObjectTolerant<T>(args: {
         });
 
   try {
-    return (await callStrict()).object;
+    const strict = await callStrict();
+    logThinking(label, strict.reasoning, "strict");
+    return strict.object;
   } catch (err) {
     const status = (err as { statusCode?: number }).statusCode;
     if (status === 401 || status === 403 || status === 429) return null;
     log.debug("structured strict attempt failed; retrying as plain text", {
+      label,
       error: String(err),
     });
   }
@@ -82,6 +93,7 @@ export async function generateObjectTolerant<T>(args: {
   try {
     const result = await callLenient();
     const parsed = parseLenient(schema, result.text);
+    logThinking(label, result.reasoningText, "lenient");
     if (parsed !== null) {
       log.info("structured output recovered via plain-text retry", {
         finish: result.finishReason,
@@ -89,9 +101,24 @@ export async function generateObjectTolerant<T>(args: {
     }
     return parsed;
   } catch (err) {
-    log.debug("structured lenient attempt failed", { error: String(err) });
+    log.debug("structured lenient attempt failed", { label, error: String(err) });
     return null;
   }
+}
+
+/**
+ * Drops the thinking trail into the debug log — one line per model call,
+ * only when the endpoint actually emitted reasoning, and never at a higher
+ * level: plain answers stay invisible unless the operator opts in.
+ */
+export function logThinking(
+  label: string,
+  reasoning: string | undefined,
+  rung: "strict" | "lenient",
+): void {
+  const text = reasoning?.trim();
+  if (!text) return;
+  log.debug("model thinking", { label, rung, reasoning: text });
 }
 
 /**

@@ -70,6 +70,7 @@ export async function planEngagement(input: PlanInput): Promise<EngagementPlan> 
     instructions: input.instructions,
     messages,
     temperature: 0.2, // lower temperature for more deterministic structured output
+    label: "engagement plan",
   });
 
   if (plan !== null) return plan;

@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.7.7] - 2026-12-27
+
+### Changed
+
+- Debug logs now show Thinking process.
+## [Unreleased]
+
+### Added
+
+- The model's chain of thought (DeepSeek-R1, OpenAI o-series, …) is mirrored
+  into the `debug` log under `model thinking` — one line per model call,
+  only when reasoning is actually emitted — so the operator can replay the
+  decision trail with `LOG_LEVEL=debug`.
+
+### Changed
+
+- The engagement plan (rationale, draft reply, product pick, research focus)
+  and every thinking-loop step (queries, reads, findings, gated stops) are
+  logged at `debug` alongside their `info` outcomes.
+
 ## [0.7.6] - 2026-12-25
 
 ### Changed

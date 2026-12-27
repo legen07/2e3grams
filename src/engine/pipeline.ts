@@ -5,7 +5,7 @@ import { catalogText } from "../db/products.ts";
 import { findGroup } from "../db/groups.ts";
 import { recentMemory, remember } from "../db/memory.ts";
 import type { ResearchNote } from "../db/research.ts";
-import { planEngagement } from "../ai/brain.ts";
+import { planEngagement, type EngagementPlan } from "../ai/brain.ts";
 import { buildInstructions } from "../ai/persona.ts";
 import { budgetFrom, think } from "../research/loop.ts";
 import { log } from "../logger.ts";
@@ -50,6 +50,25 @@ async function sendWithRetry<T>(send: () => Promise<T>): Promise<T | undefined> 
 function preview(text: string, max = 80): string {
   const single = text.replace(/\s+/g, " ").trim();
   return single.length > max ? `${single.slice(0, max - 1)}…` : single;
+}
+
+/**
+ * The full engagement plan — the whole decision the model made, including the
+ * draft reply and the claims it flagged for research. Logged at `debug` only:
+ * `info` carries the outcome, `debug` carries the thinking behind it.
+ */
+export function planDetail(chat: string, plan: EngagementPlan, stage: "plan" | "grounded") {
+  log.debug(stage === "grounded" ? "grounded engagement plan" : "engagement plan", {
+    chat,
+    action: plan.action,
+    shouldEngage: plan.shouldEngage,
+    rationale: plan.rationale,
+    needsResearch: plan.needsResearch,
+    focus: plan.focus,
+    reaction: plan.reaction,
+    productId: plan.productId,
+    replyText: plan.replyText,
+  });
 }
 
 /** Builds the footer entities: italic lead-in plus monospace, tap-to-copy handle. */
@@ -122,6 +141,7 @@ export async function onNewMessage(event: NewMessageEvent, rt: Runtime): Promise
     log.error("planning failed", { chat: label, error: String(err) });
     return;
   }
+  planDetail(label, plan, "plan");
 
   // Claim-bearing messages get re-planned once the thinking loop has checked
   // them against the live web, so the reply lands on current facts.
@@ -159,6 +179,7 @@ export async function onNewMessage(event: NewMessageEvent, rt: Runtime): Promise
           before: plan.action,
           after: grounded.action,
         });
+        planDetail(label, grounded, "grounded");
         plan = grounded;
       } catch (err) {
         log.error("re-planning failed", { chat: label, error: String(err) });

@@ -13,8 +13,13 @@ export function proxy(request: NextRequest) {
   // Public paths never require a session.
   if (PUBLIC_PATHS.includes(pathname)) return NextResponse.next();
 
-  // All other pages and API routes require a valid session cookie.
-  // Login route (Node runtime) handles dev mode (no ADMIN_PASSWORD → accept any).
+  // API routes handle authentication themselves via requireSession() and
+  // return a proper 401 JSON response — the client layer turns that into a
+  // /login redirect. Do not redirect API calls here, or they would receive
+  // an HTML login page instead of JSON.
+  if (pathname.startsWith("/api/")) return NextResponse.next();
+
+  // All page routes require a valid session cookie.
   const token = request.cookies.get(SESSION_NAME)?.value;
   if (!token) {
     const loginUrl = request.nextUrl.clone();
